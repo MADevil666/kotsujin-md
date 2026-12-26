@@ -10,7 +10,7 @@ if len(sys.argv)>2 and sys.argv[2]=='original':
         def rg(l): return T[(((l-a if l>=a else l+b)&0xFFFF)>>3)%50]//56
         R.append([df]+[rg(199 if not i else 199+(df&7)-8*i) for i in range(25)]); return n<N
     p.images(g,400,0x956); pickle.dump(np.array(R,np.uint16),open(f'ref/rangees_{k}.pkl','wb')); print(k,len(R)); sys.exit()
-R=pickle.load(open(f'ref/rangees_{k}.pkl','rb')); N=min(int(sys.argv[2]) if len(sys.argv)>2 else 99999,len(R)); sys.argv=['compare.py',k,str(N)]; faux=[]; vus=[0]
+from compresse import charge; R=charge(f'ref/rangees_{k}.pkl'); N=min(int(sys.argv[2]) if len(sys.argv)>2 else 99999,len(R)); sys.argv=['compare.py',k,str(N)]; faux=[]; vus=[0]
 s=open('compare.py',encoding='utf8').read(); x="m.appel('jeu_image'); m.appel('jeu_anime')"; assert s.count(x)==1
 def verifie(m,n):
     df=m.u16('defilpx'); L=struct.unpack('>50H',m.lire('lig',100)); r0=m.u16('lig_r'); o=R[n]; vus[0]+=1

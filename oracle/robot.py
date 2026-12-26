@@ -2,7 +2,7 @@
 Sorties : ref/NOM.pkl, ref/dessins_NOM.pkl, ref/debut_NOM.bin, ref/trace_NOM.bin (touches), couv/NOM.txt. Ensuite : compare.py NOM"""
 import sys,pickle,time,os,zlib,random
 from pc98 import *
-from reference import PLAGES
+from reference import PLAGES,paquet,range_
 K,TA,TS,RG,NOM=sys.argv[1],int(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]),sys.argv[5]; N=int(sys.argv[6]) if len(sys.argv)>6 else 10500
 p=PC98(); p.reprend(pickle.load(open(f'etats/{K}.pkl','rb'))); p.wb(0x1707,p.rb(0x1707)|1); p.ww(0x43C2,RG); p.ww(0x9E55,p.rw(0x10000-0x628A+RG)); p.u.mem_write(BASE+0x2CF0+0x4A,bytes([6,3,TA,TS]))
 if p.rw(0xFB29)==6: p.ww(0x99C8,0x26)   # vitesse des boulettes heritee du niveau 5 (ACDD) ; l'etat niv6 n'y est pas passe
@@ -36,7 +36,7 @@ def pilote(n):
     return b
 def f(s,n):
     L.append(b''.join(s.lire(a,m) if q=='c' else s.es(a,m) for q,a,m in PLAGES)); D.append(s.dessin); s.dessin=[]
-    if len(L)==500: Z.append(zlib.compress(b''.join(L),1)); L.clear()
+    if len(L)==500: Z.append(paquet(b''.join(L))); L.clear()
     b=pilote(n); T.append(b); TCH[0]=b; s.u.mem_write((s.rw(0x16EE)<<4)+s.rw(0x16EC),bytes([b]))
     if os.environ.get('MORTEL')=='invincible' and s.rw(0xFB29)!=6:   # 200 images apres la mort du boss, la suite n'est pas comparee (niveau 6 : deux parties, on continue)
         cap[0]=cap[0]+1 if s.rb(0xAE10)!=255 else 0
@@ -45,7 +45,7 @@ def f(s,n):
 p.images(f,1500); tete={}
 for d in D[1:]:
     for o in d: tete[o[0]<<16|o[1]]=p.tete(o[0],o[1])
-if L: Z.append(zlib.compress(b''.join(L),1))
-pickle.dump(dict(n=p.n,taille=sum(n for _,_,n in PLAGES),z=Z),open(f'ref/{NOM}.pkl','wb')); pickle.dump((D,tete),open(f'ref/dessins_{NOM}.pkl','wb')); open(f'ref/trace_{NOM}.bin','wb').write(T+bytes(4))
+if L: Z.append(paquet(b''.join(L)))
+pickle.dump(dict(n=p.n,taille=sum(n for _,_,n in PLAGES),z=Z),open(f'ref/{NOM}.pkl','wb')); range_((D,tete),f'ref/dessins_{NOM}.pkl'); open(f'ref/trace_{NOM}.bin','wb').write(T+bytes(4))
 if B: open(f'couv/{NOM}.txt','w').write('\n'.join(f'{a-BASE:x} {n}' for a,n in sorted(B.items()) if 0<=a-BASE<65536))
 print(NOM,p.n,'images %.0fs'%(time.time()-t),'niveau',p.rw(0xFB29),'pos',p.rw(0x1702),'score',p.rw(0x2D04)|p.rw(0x2D06)<<16,'fin %02x'%p.rb(0x170B),'ae10 %02x'%p.rb(0xAE10))

@@ -3,7 +3,7 @@ import sys,struct,time,pickle,zlib,numpy as np
 from collections import Counter
 from md68 import MD
 import re as re_; FUM_=int(re_.search(r'FUMEE_N (\d+)',open('../megadrive/src/sprites.h').read())[1])
-from reference import PLAGES,Ref
+from reference import PLAGES,Ref,charge
 nom=sys.argv[1]; ref=Ref(nom); N=min(len(ref),int(sys.argv[2]) if len(sys.argv)>2 else 99999); deb=open(f'ref/debut_{nom}.bin','rb').read()
 pos={}; o=0
 for q,a,n in PLAGES: pos[(q,a)]=(o,n); o+=n
@@ -91,7 +91,7 @@ if __name__=='__main__':
     import os; f=f'../extraction/data/game/TRACEDAT.00{niv}'; f=f'ref/trace_{nom}.bin' if os.path.exists(f'ref/trace_{nom}.bin') else f; trace=open(f if os.path.exists(f) else '../extraction/data/game/TRACEDAT.001','rb').read()
     N=min(N,len(ref)-1)   # la derniere image est deja la sequence de fin de demo (09F2)
     c_=open(f'../extraction/data/game/MAP_DATA.00{niv}','rb').read().ljust(65536,b'\0')[:65536]; m.u.mem_write(0x380000,np.frombuffer(c_+c_[:56],'<u2').astype('>u2').tobytes()); m.p32('decor_carte',0x380000)
-    m.appel('aff_init',636,900-FUM_); D_,tete=pickle.load(open(f'ref/dessins_{nom}.pkl','rb')); IMh=m.lire('IM',444*58); fin='fin de la reference'; M=[]; ecarts=0; ex=''
+    m.appel('aff_init',636,900-FUM_); D_,tete=charge(f'ref/dessins_{nom}.pkl'); IMh=m.lire('IM',444*58); fin='fin de la reference'; M=[]; ecarts=0; ex=''
     def dessins(L):   # (x,y,vue,l8,h) ; panneau et textes exclus, la puce CO2 a une vue tiree d'un reste de memoire dans l'original
         return Counter((o[3]&0xffff,o[4]&0xffff,o[2],tete[o[0]<<16|o[1]][0],tete[o[0]<<16|o[1]][1]) for o in L if (o[3],tete[o[0]<<16|o[1]][1])!=(0x4400,200))
     cr=0; EMP=0
