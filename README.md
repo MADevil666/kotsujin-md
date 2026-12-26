@@ -8,12 +8,12 @@ Unofficial Mega Drive / Genesis port of **Flame Zapper Kotsujin** (骨塵), a ve
 The whole game is here: five areas and their bosses, the final sequence, the story and the staff roll, area X (SCORE MODE), six ranks,
 the opening, the four demos, 15 tunes and 26 sound effects. Scores, settings and progress are saved.
 
-It has been tested on real hardware (WonderMega RG-M1 with a Mega EverDrive Pro) and in the BizHawk emulator. It is made for 60 Hz consoles; 50 Hz has not been tested.
+The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest). It has been tested on real hardware (WonderMega RG-M1 with a Mega EverDrive Pro) and in the BizHawk emulator. It is made for 60 Hz consoles; 50 Hz has not been tested.
 
 **[Illustrated guide](https://claude.ai/artifact/3ea4Yzkk6FggCwfZaRQv1h)**: the game, how to play, how the port works, its speed, and what had to be adapted
 (also [in French](https://claude.ai/artifact/P9fXva3aJubpzTDrfFXU3S)).
 
-This repository contains **only the port's tools and source code**: no file, graphics or music from the original game, and no ROM.
+This repository contains **only the port's tools and source code**: no file, graphics or music from the original game.
 To build it, you need the original game and to regenerate the data (see below).
 
 ## Credits
@@ -64,12 +64,12 @@ Portage Mega Drive non officiel de **Flame Zapper Kotsujin** (骨塵), un shoot'
 Le jeu est complet : cinq areas et leurs boss, la séquence finale, l'histoire et le générique, l'area X (SCORE MODE), six niveaux de difficulté,
 l'ouverture, les quatre démos, 15 musiques et 26 bruitages. Scores, réglages et progression sont sauvegardés.
 
-Il a été testé sur une vraie console (WonderMega RG-M1 avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Il est prévu pour les consoles 60 Hz ; le 50 Hz n'a pas été essayé.
+La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) du dépôt. Elle a été testée sur une vraie console (WonderMega RG-M1 avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Elle est prévue pour les consoles 60 Hz ; le 50 Hz n'a pas été essayé.
 
 **[Guide illustré](https://claude.ai/artifact/P9fXva3aJubpzTDrfFXU3S)** : le jeu, comment jouer, le fonctionnement du portage, sa vitesse et ce qu'il a fallu adapter
 (aussi [en anglais](https://claude.ai/artifact/3ea4Yzkk6FggCwfZaRQv1h)).
 
-Ce dépôt contient **seulement les outils et le code source du portage** : aucun fichier, graphisme ni musique du jeu d'origine, et pas de ROM.
+Ce dépôt contient **seulement les outils et le code source du portage** : aucun fichier, graphisme ni musique du jeu d'origine.
 Pour compiler, il faut le jeu d'origine et régénérer les données (voir plus bas).
 
 ## Crédits
