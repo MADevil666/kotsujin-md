@@ -176,12 +176,14 @@ static void montre(const IMAGE *q)
         if (q->corps) corps_rect(q->corps_pos, corps_t, q->corps == 2 ? 0x20002000 : 0);      // touche : PAL3 au lieu de PAL2 (la case vide reste la tuile 0)
         corps_vu = q->corps; corps_place = q->corps_pos; corps_refait = FALSE;
     }
+    if (q->texte & 0x28) { *c32 = 0x46040003; for (i = 0; i < PORTAGE_N; i++) *d16 = 0; }           // ouverture, auteur du portage (rangee 24, colonnes 2 a 25) : vide avant les etoiles, ecrit apres
     if (q->texte) corps_refait = TRUE;                                                           // le texte ecrit par-dessus
     for (e = etoc[q->page] + q->neto, i = q->neto; i >= 8; i -= 8, e -= 8) {     // de la derniere a la premiere : les boulettes, en tete, passent apres les etoiles
         POSE(0) POSE(1) POSE(2) POSE(3) POSE(4) POSE(5) POSE(6) POSE(7) }
     for (; i; i--, e--) POSE(0)
     eto_page = q->page; eto_n = q->neto;
-    if (q->texte & 0x10) { for (o = &o_texte[6], i = 1; i < 8; i <<= 1, o++) if (q->texte & i) { *c32 = o->longueur; *c32 = o->source; *c16 = o->sourceh; *c32 = o->ordre; } }
+    if (q->texte & 0x10) { for (o = &o_texte[6], i = 1; i < 8; i <<= 1, o++) if (q->texte & i) { *c32 = o->longueur; *c32 = o->source; *c16 = o->sourceh; *c32 = o->ordre; }
+        if (q->texte & 8) { *c32 = 0x46040003; for (i = 0; i < PORTAGE_N; i++) *d16 = PORTAGE[i]; } }
     else if (q->texte) { o = &o_texte[q->texte - 1]; *c32 = o->longueur; *c32 = o->source; *c16 = o->sourceh; *c32 = o->ordre;     // apres les etoiles, qui partagent le plan A
         if (q->texte == 4) for (i = 2, o++; i; i--, o++) { *c32 = o->longueur; *c32 = o->source; *c16 = o->sourceh; *c32 = o->ordre; } }
     if (q->film) { const u16 *f = q->film; u16 trois_ = 3; for (i = *f++; i; i--) { *c16 = *f++; *c16 = trois_; *d16 = *f++; } }     // ouverture : apres les etoiles et les textes
@@ -499,18 +501,22 @@ static void film_suit(u16 n)
     const u32 *occ = (const u32*)f; f += 50; enc->film = f;                                    // les etoiles cachees : sous une case du film, elles l'effaceraient
     CASE *e = etoc[etopage], *d = e; for (u16 i = neto; i; i--, e++) { u16 c = (e->hi - 0x4000) >> 1; if (!(occ[c >> 5] >> (c & 31) & 1)) *d++ = *e; } neto = d - etoc[etopage];
 }
+#define PORT_FIN 208                       // auteur du portage : arrive avec le fondu de la scene (67 images), reste 2,5 s, puis 7 pas de 4 images vers le noir ; efface avant le premier texte de l'original
 static bool ouverture(void)                // vrai : passee avec un bouton (dans la scene seulement, comme l'original)
 {
     u16 n = 0, vu = 0, t; etat.mode = 7; ecran_non(); rythme = 0; cadence = 0; pan_charge(HAB_TITRE);
-    u8 c30 = cad30; cad30 = 0; demo = FALSE; f1707 = 0; f1708 = 0; rang = 4; alea = 1; zik(-2); jeu_partie(); jeu_niveau(0); cad30 = c30; police(4); fondu = 0; fondupas = 15; aff_init(T_SPR, N_SPR - 8); enc->neto = eto_n = 0; enc->defil = 0; enc->texte = 0; decor_debut(0); pal[30] = 0x0EE; pal[31] = 0x00E;   // jaune et rouge purs des textes, couleurs que ce decor n'emploie pas
+    u8 c30 = cad30; cad30 = 0; demo = FALSE; f1707 = 0; f1708 = 0; rang = 4; alea = 1; zik(-2); jeu_partie(); jeu_niveau(0); cad30 = c30; police(4); fondu = 0; fondupas = 15; aff_init(T_SPR, N_SPR - 8); enc->neto = eto_n = 0; enc->defil = 0; enc->texte = 0; decor_debut(0); pal[30] = 0xEEE; pal[31] = 0x00E;   // blanc (auteur du portage) puis jaune, et rouge purs des textes, couleurs que ce decor n'emploie pas
     VDP_clearPlane(BG_A, TRUE); VDP_fillTileMapRect(BG_A, NOIRE, 28, 0, 4, 32); VDP_fillTileMapRect(WINDOW, NOIRE, 28, 1, 12, 26); VDP_setWindowOnRight(3);
     for (u16 i = 0; i < 8; i++) VDP_loadTileData((const u32*)MASQUE_T, T_MASQUE + i, 1, CPU);
     VDP_setHorizontalScroll(BG_A, 48); VDP_setHorizontalScroll(BG_B, 48); fondu_vu = ~fondu; memset(fond_t, 0xFF, 8); fondu_suit(); envoi(MASQUES, 0xEC00, 32); SYS_disableInts(); enc->corps = 0; montre(enc); SYS_enableInts(); enc->nordre = 0; bouton(); ecran_oui(); son_niveau(0);
     while (TRUE)
     {
         u16 t0 = trames; if (bouton() & OK) { while (prets) ; im[0].film = im[1].film = 0; return TRUE; }
-        touche = 0; enc->nordre = 0; enc->defil = defilpx; jeu_image(); son_image(); jeu_anime(); film_suit(image - 1); bool fini = bilan_suit(); fondu_suit();
+        touche = 0; enc->nordre = 0; enc->defil = defilpx; jeu_image(); son_image(); jeu_anime(); film_suit(image - 1); bool fini = bilan_suit();
+        if (n >= PORT_FIN && n <= PORT_FIN + 28 && !((n - PORT_FIN) & 3)) { u16 v = 6 - ((n - PORT_FIN) >> 2); pal[30] = n == PORT_FIN + 28 ? 0x0EE : v * 0x222; fondu_vu = ~fondu; fond_t[0] = 0xFF; }
+        fondu_suit();
         t = (texte[7 * 32 + 8] ? 1 : 0) | (texte[8 * 32 + 1] ? 2 : 0) | (texte[9 * 32 + 7] ? 4 : 0); enc->texte = t | vu ? 0x10 | t | vu : 0; vu = t;   // une ligne effacee part une derniere fois
+        if (n < PORT_FIN + 28) enc->texte |= 0x18; else if (n < PORT_FIN + 30) enc->texte |= 0x30;
         decor_suit(); for (u16 i = 0; i < nenv; i++) envoi(envois[i].src, envois[i].dst, envois[i].mots);
         aff_ferme(); u16 k = nspr ? nspr : 1; if (k > 73) k = 73;
         { SPR *s = sat; for (u16 i = 8; i < 8 + k; i++, s++) { ((u8*)&s->tl)[1] = i; s->x += 48; } ((u8*)&s[-1].tl)[1] = 0; }   // chaine decalee de 7 ; aff_init la remettra en ordre

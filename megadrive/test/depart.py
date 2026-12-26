@@ -20,4 +20,4 @@ for c in('pdemo','pcode','ppartie','ndemo','ncode','npartie'):
     try:
         p=Image.new('RGB',(960,224)); [p.paste(Image.open(f'{W}/{c}{i}.png').convert('RGB'),(i*320,0)) for i in range(3)]; p.save(f'{W}/{c}.png')
     except OSError: pass
-print('panneau visible avant l ouverture :',sum(1 for i in range(1,61) if any(p!=(0,0,0) for p in Image.open(f'{W}/boot{i}.png').convert('RGB').getdata())),'trames sur 60 (0 attendu)')
+print('panneau visible avant l ouverture :',sum(1 for i in range(1,61) if any(Image.open(f'{W}/boot{i}.png').convert('RGB').crop(c).getbbox() for c in ((0,0,320,204),(0,212,320,224)))),'trames sur 60 (0 attendu)')

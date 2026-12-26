@@ -178,7 +178,12 @@ if __name__=='__main__':
         return mots(U).astype('>u4').tobytes()+np.array([c0,c1,c2],'>u2').tobytes()+mots(np.array(FO)).astype('>u4').tobytes()
     b=habit('TEXT',cadre_texte(),True,(),((2,P2),(1,P1)))+habit('GRAPHIC 1',waku('WAKU.0'))+habit('GRAPHIC 2',waku('WAKU.1'))+habit('titre 1',droite('TITLE0B.MAG'),True,range(16,35),((3,PT),))+habit('titre 2',droite('TITLE0C.MAG'),True,(),((3,PT),)); assert len(b)==5*11248,len(b); ecrit_bin('panneau.bin',b)
     C.append('const U16 HAB_DST[7]={'+','.join(map(str,HAB_PLUS))+'};'); C.append('const U16 HAB_PAL[16]={'+','.join(map(str,vdp(PT)))+'};'); C.append('const U16 PAL_TOUCHE[16]={0,'+','.join(str(int(b)<<9|int(g)<<5|int(r)<<1) for r,g,b in P3)+'};')
-    ecrit_bin('pan_police.bin',mots(np.array([glyphe(c)*15 for c in range(32,128)])).astype('>u4').tobytes())
+    MINUS={'e':'......../......../.#####../##...##./#######./##....../.#####../........','g':'......../......../.######./##...##./##...##./.######./.....##./.#####..','a':'......../......../.#####../.....##./.######./##...##./.######./........',
+           'd':'.....##./.....##./.######./##...##./##...##./##...##./.######./........','r':'......../......../##.###../###..##./##....../##....../##....../........','i':'...##.../......../..###.../...##.../...##.../...##.../..####../........',
+           'v':'......../......../##...##./##...##./.##.##../..###.../...#..../........','o':'......../......../.#####../##...##./##...##./##...##./.#####../........','t':'..##..../..##..../######../..##..../..##..../..##.##./...###../........',
+           'l':'..###.../...##.../...##.../...##.../...##.../...##.../..####../........',':':'......../...##.../...##.../......../...##.../...##.../......../........'}   # la police du jeu n'a ni minuscules ni deux-points : dessines pour le nom de l'auteur du portage
+    dessin=lambda t:np.array([[x=='#' for x in l] for l in t.split('/')]); assert all(dessin(t).shape==(8,8) for t in MINUS.values())
+    ecrit_bin('pan_police.bin',mots(np.array([glyphe(c)*15 for c in range(32,128)]+[dessin(t)*15 for t in MINUS.values()])).astype('>u4').tobytes())
     C.append('const PTEXTE PAN_CASES[PAN_N]={'+','.join('{0x%08X,0x%08X,%d}'%(*c,a<<5) for c,a in zip(CO,TU))+'};')
     # textes du bilan (aire de jeu, plan A) : 4 couleurs ; tuiles posees dans les trous de la memoire video : colonnes invisibles de la fenetre (sauf la rangee 1, noire, qui couvre la ligne 11), fin de la fenetre, apres E820
     TROUS=[0x780+4*y for y in range(2,26)]+[0x783+4*y for y in range(28)]+list(range(0x7F0,0x800))+list(range(0x747,0x74B))+list(range(0x753,0x760))+list(range(0x774,0x780))+[0x780+4*y+k for y in(26,27) for k in(0,1,2) if y==27 or k==0]+list(range(0x74B,0x753))   # et apres la table des sprites ; rangees 26 (sauf le panneau) et 27 de la fenetre, jamais affichees
@@ -208,6 +213,10 @@ if __name__=='__main__':
             else: assert len(L_)<len(TROUS),(u,k,c); n,f=TROUS[len(L_)],0; vus[k,g.tobytes()]=n; L_.append('{%d,%d,0x%08X}'%(n<<5,ord(c)-32,LET[k][0][1]*0x11111111))
             TT_[u,k,ord(c)-32]=0x8000|LET[k][0][0]<<13|f|n
         print('textes, jeu',u,':',len(GL),'caracteres,',len(L_),'tuiles sur',len(TROUS)); assert len(set(TT_[u][TT_[u]>0]))==len(GL)
+        if u==4:   # ouverture : l'auteur du portage, couleur 30 (blanc puis fondu, main.c)
+            PORT='Megadrive Port : MADevil'; v={}
+            for c in dict.fromkeys(PORT.replace(' ','')): v[c]=TROUS[len(L_)]; L_.append('{%d,%d,0x%08X}'%(v[c]<<5,96+list(MINUS).index(c) if c in MINUS else ord(c)-32,CYAN[1]*0x11111111))
+            C.append('const U16 PORTAGE[%d]={'%len(PORT)+','.join(str(0x8000|CYAN[0]<<13|v[c]) if c in v else '0' for c in PORT)+'};'); PORT_N=len(PORT)
         GG.append(L_)
         if u==3: RANG_T=TROUS[len(L_):len(L_)+5]; assert len(RANG_T)==5   # le rang de la saisie est a cheval sur les cases : 5 tuiles composees en jeu
     TXT_N=max(map(len,GG)); GG=[l+['{0,0,0}']*(TXT_N-len(l)) for l in GG]
@@ -254,9 +263,11 @@ typedef struct {{ U32 haut,bas; U16 dst; }} PTEXTE;   /* caractere du panneau (f
 typedef struct {{ U32 tuiles[221][8]; U16 carte[3][312]; U32 fonds[PAN_N][16]; }} HABIT; extern const HABIT PANNEAU[5]; extern const U16 HAB_DST[7],HAB_PAL[16];   /* habillages du panneau : SIDE 0, 1, 2 en jeu, 1 et 2 au titre ; cartes : tout, CREDIT eteint, sans texte (titre) */
 #define HAB_CADRE 214
 #define PAN_ROUGE 0x{rouge*0x11111111:08X}
-extern const PTEXTE PAN_CASES[PAN_N]; extern const U32 PAN_POLICE[96][8];
+extern const PTEXTE PAN_CASES[PAN_N]; extern const U32 PAN_POLICE[{96+len(MINUS)}][8];
 typedef struct {{ U16 dst,car; U32 coul; }} TXTG;           /* caractere du bilan : adresse video, numero dans PAN_POLICE, couleur */
 #define TXT_N {TXT_N}
+#define PORTAGE_N {PORT_N}
+extern const U16 PORTAGE[PORTAGE_N];   /* ouverture : auteur du portage, mots du plan A */
 extern const TXTG TXT_G[6][TXT_N]; extern const U16 TXT_TUILES[6][4][68];    /* [niveaux, fin][blanc, rouge, cyan, jaune][caractere - 32] : mot du plan A */
 extern const PCASE TXT_COUL[4];                       /* blanc, bleu, cyan, jaune : palette et couleur, pour le titre et les reglages */
 extern const U8 TITRE[]; extern const U16 TITRE_CARTE[700],TITRE_PAL[32];
