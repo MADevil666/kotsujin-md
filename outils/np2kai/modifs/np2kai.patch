@@ -1,0 +1,356 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 664b93a..142e0fa 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -874,7 +874,7 @@ else()
+ 		target_compile_definitions(NP2kai_SDL2_base INTERFACE ${NP2kai_SDL_definitions} "USE_SDL=2" "SUPPORT_SDL_AUDIO" ${lib_SDL_ttf_definitions} ${NP2kai_extra_definitions} ${NP2kai_LinkBreak_definitions} ${NP2kai_TickCount_definitions} ${NP2kai_Network_definitions} ${libcdio_definitions} ${libusb_1_definitions})
+ 		target_include_directories(NP2kai_SDL2_base INTERFACE ${LIBCDIO_INCLUDE_DIRS} ${LIBUSB_1_INCLUDE_DIRS} ${lib_vst3sdk_include_dirs})
+ 		if(MINGW OR MSYS OR CYGWIN)
+-	  	target_link_libraries(NP2kai_SDL2_base INTERFACE ${lib_math_libraries} ${lib_vst3sdk_libraries} SDL2::SDL2 SDL2_ttf::SDL2_ttf ${LIBCDIO_LINK_LIBRARIES} ${LIBUSB_1_LINK_LIBRARIES} ${lib_dl_libraries} dxguid mad winmm)
++	  	target_link_libraries(NP2kai_SDL2_base INTERFACE ${lib_math_libraries} ${lib_vst3sdk_libraries} SDL2::SDL2 SDL2_ttf::SDL2_ttf ${LIBCDIO_LINK_LIBRARIES} ${LIBUSB_1_LINK_LIBRARIES} ${lib_dl_libraries} dxguid mad winmm ws2_32)
+ 		else()
+ 	  	target_link_libraries(NP2kai_SDL2_base INTERFACE ${lib_math_libraries} ${lib_vst3sdk_libraries} SDL2::SDL2 SDL2_ttf::SDL2_ttf ${LIBCDIO_LINK_LIBRARIES} ${LIBUSB_1_LINK_LIBRARIES} ${lib_dl_libraries})
+ 		endif()
+diff --git a/cbus/atapicmd.c b/cbus/atapicmd.c
+index 5b8116c..ad129f9 100644
+--- a/cbus/atapicmd.c
++++ b/cbus/atapicmd.c
+@@ -205,7 +205,13 @@ static int mediachangeflag = 0;
+ extern REG8 cdchange_drv;
+ void cdchange_timeoutproc(NEVENTITEM item);
+ 
++unsigned int g_sxsi_lastret = 0, g_sxsi_lastsec = 0;
++unsigned char g_atapilog[64][20];
++unsigned int g_atapilog_n = 0;
++
+ void atapicmd_a0(IDEDRV drv) {
++	{ unsigned char *e = g_atapilog[g_atapilog_n & 63]; int k; for (k = 0; k < 12; k++) e[k] = drv->buf[k];
++	  e[12] = drv->sk; e[13] = (unsigned char)drv->asc; e[14] = (unsigned char)(drv->asc >> 8); e[15] = drv->media; e[16] = (unsigned char)drv->sxsidrv; g_atapilog_n++; }
+ 
+ 	UINT32	lba, leng;
+ 	UINT8	cmd;
+@@ -560,7 +566,7 @@ void atapi_dataread_threadfunc_part(IDEDRV drv) {
+ 	sxsi = sxsi_getptr(drv->sxsidrv);
+ 	sxsi->cdflag_ecc = (sxsi->cdflag_ecc & ~CD_ECC_BITMASK) | CD_ECC_NOERROR;
+ 
+-	if (sxsi_read(drv->sxsidrv, drv->sector, drv->buf, 2048) != 0) {
++	if ((g_sxsi_lastret = sxsi_read(drv->sxsidrv, drv->sector, drv->buf, 2048)) != 0) { g_sxsi_lastsec = drv->sector;
+ 		atapi_dataread_error = 1;
+ 		return;
+ 	}
+@@ -700,7 +706,7 @@ void atapi_dataread(IDEDRV drv) {
+ 	
+ 	sxsi->cdflag_ecc = (sxsi->cdflag_ecc & ~CD_ECC_BITMASK) | CD_ECC_NOERROR;
+ 
+-	if (sxsi_read(drv->sxsidrv, drv->sector, drv->buf, 2048) != 0) {
++	if ((g_sxsi_lastret = sxsi_read(drv->sxsidrv, drv->sector, drv->buf, 2048)) != 0) { g_sxsi_lastsec = drv->sector;
+ 		ATAPI_SET_SENSE_KEY(drv, ATAPI_SK_ILLEGAL_REQUEST);
+ 		drv->asc = 0x21;
+ 		senderror(drv);
+diff --git a/cbus/pcm86io.c b/cbus/pcm86io.c
+index 1a86cc6..a0ba6d6 100755
+--- a/cbus/pcm86io.c
++++ b/cbus/pcm86io.c
+@@ -152,9 +152,23 @@ void IOOUTCALL pcm86_oa46a(UINT port, REG8 val) {
+ 	(void)port;
+ }
+ 
++/* --- enregistrement FIFO 86 pour le serveur de controle --- */
++unsigned char *g_pcmrec_buf = NULL; UINT64 *g_pcmrec_clk = NULL; unsigned int g_pcmrec_n = 0, g_pcmrec_cap = 0; int g_pcmrec_on = 0; int g_pcmbreak = 0;
++unsigned int g_pcmrec_fmt[4096][3]; unsigned int g_pcmrec_nfmt = 0;
++extern void ctl_pcmbreak_hit(void);
++static void ctl_pcmpush(REG8 val) {
++	if (!g_pcmrec_buf || g_pcmrec_n >= g_pcmrec_cap) return;
++	if ((g_pcmrec_n & 15) == 0) g_pcmrec_clk[g_pcmrec_n >> 4] = CPU_CLOCK + CPU_BASECLOCK - CPU_REMCLOCK;
++	if (g_pcmrec_nfmt == 0 || g_pcmrec_fmt[g_pcmrec_nfmt - 1][1] != g_pcm86.fifo || g_pcmrec_fmt[g_pcmrec_nfmt - 1][2] != g_pcm86.dactrl) {
++		if (g_pcmrec_nfmt < 4096) { g_pcmrec_fmt[g_pcmrec_nfmt][0] = g_pcmrec_n; g_pcmrec_fmt[g_pcmrec_nfmt][1] = g_pcm86.fifo; g_pcmrec_fmt[g_pcmrec_nfmt][2] = g_pcm86.dactrl; g_pcmrec_nfmt++; }
++	}
++	g_pcmrec_buf[g_pcmrec_n++] = val;
++}
+ void IOOUTCALL pcm86_oa46c(UINT port, REG8 val) {
+ 	
+ 	UINT64 addClock = 0;
++	if (g_pcmrec_on) ctl_pcmpush(val);
++	if (g_pcmbreak) { g_pcmbreak = 0; ctl_pcmbreak_hit(); }
+ 
+ //	TRACEOUT(("86pcm out %.4x %.2x", port, val));
+ #if defined(SUPPORT_MULTITHREAD)
+diff --git a/i386c/cpumem.c b/i386c/cpumem.c
+index 1eeef5a..2f9978b 100755
+--- a/i386c/cpumem.c
++++ b/i386c/cpumem.c
+@@ -1,4 +1,6 @@
+ #include	<compiler.h>
++extern int g_ctl_wp_n;
++extern void ctl_wpcheck(UINT32 address, int size, UINT32 value, int paging);
+ 
+ #if 0
+ #undef	TRACEOUT
+@@ -2244,7 +2246,8 @@ PF_UINT32 MEMCALL memp_read32_paging_fast(UINT32 address) {
+ }
+ 
+ // ---- 通常メモリ書き込み関数
+-void MEMCALL memp_write8(UINT32 address, REG8 value) {
++void MEMCALL memp_write8(UINT32 address, REG8 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 1, (UINT32)value, 0);
+ 	
+ #ifdef MEM_BDA_TRACEOUT
+ 	if(0x400 <= address && address < 0x600){
+@@ -2390,7 +2393,8 @@ void MEMCALL memp_write8(UINT32 address, REG8 value) {
+ 	}
+ }
+ 
+-void MEMCALL memp_write16(UINT32 address, REG16 value) {
++void MEMCALL memp_write16(UINT32 address, REG16 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 2, (UINT32)value, 0);
+ 
+ 	
+ #ifdef MEM_BDA_TRACEOUT
+@@ -2552,7 +2556,8 @@ void MEMCALL memp_write16(UINT32 address, REG16 value) {
+ 	}
+ }
+ 
+-void MEMCALL memp_write32(UINT32 address, UINT32 value) {
++void MEMCALL memp_write32(UINT32 address, UINT32 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 4, (UINT32)value, 0);
+ 
+ 	//UINT32	pos;
+ 	
+@@ -2701,7 +2706,8 @@ void MEMCALL memp_write32(UINT32 address, UINT32 value) {
+ }
+ 
+ // ---- 高速版書き込み　普通のメモリを優先的に処理する
+-void MEMCALL memp_write8_fast(UINT32 address, REG8 value) {
++void MEMCALL memp_write8_fast(UINT32 address, REG8 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 1, (UINT32)value, 0);
+ 	UINT32 raw = address;
+ 
+ 	if (address == 0x0457) return;
+@@ -2717,7 +2723,8 @@ void MEMCALL memp_write8_fast(UINT32 address, REG8 value) {
+ 	CPU_EXTMEMBASE[address] = (UINT8)value;
+ }
+ 
+-void MEMCALL memp_write16_fast(UINT32 address, REG16 value) {
++void MEMCALL memp_write16_fast(UINT32 address, REG16 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 2, (UINT32)value, 0);
+ 	UINT32 raw = address;
+ 
+ 	if (address < (I286_MEMWRITEMAX - 1)) {
+@@ -2732,7 +2739,8 @@ void MEMCALL memp_write16_fast(UINT32 address, REG16 value) {
+ 	STOREINTELWORD(CPU_EXTMEMBASE + address, value);
+ }
+ 
+-void MEMCALL memp_write32_fast(UINT32 address, UINT32 value) {
++void MEMCALL memp_write32_fast(UINT32 address, UINT32 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 4, (UINT32)value, 0);
+ 	UINT32 raw = address;
+ 
+ 	if (address < (I286_MEMWRITEMAX - 3)) {
+@@ -2748,7 +2756,8 @@ void MEMCALL memp_write32_fast(UINT32 address, UINT32 value) {
+ }
+ 
+ // ---- 通常メモリ書き込み関数（paging用）
+-void MEMCALL memp_write8_paging(UINT32 address, REG8 value) {
++void MEMCALL memp_write8_paging(UINT32 address, REG8 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 1, (UINT32)value, 1);
+ 	
+ 	//if (address==0x0457) return; // XXX: IDEのデータ破壊回避のための暫定
+ 	if (address < I286_MEMWRITEMAX) {
+@@ -2783,7 +2792,8 @@ void MEMCALL memp_write8_paging(UINT32 address, REG8 value) {
+ 	}
+ }
+ 
+-void MEMCALL memp_write16_paging(UINT32 address, REG16 value) {
++void MEMCALL memp_write16_paging(UINT32 address, REG16 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 2, (UINT32)value, 1);
+ 	
+ 	if (address < (I286_MEMWRITEMAX - 1)) {
+ 		STOREINTELWORD(mem + address, value);
+@@ -2823,7 +2833,8 @@ void MEMCALL memp_write16_paging(UINT32 address, REG16 value) {
+ 	}
+ }
+ 
+-void MEMCALL memp_write32_paging(UINT32 address, UINT32 value) {
++void MEMCALL memp_write32_paging(UINT32 address, UINT32 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 4, (UINT32)value, 1);
+ 	
+ 	if (address < (I286_MEMWRITEMAX - 3)) {
+ 		STOREINTELDWORD(mem + address, value);
+@@ -2872,7 +2883,8 @@ void MEMCALL memp_write32_paging(UINT32 address, UINT32 value) {
+ }
+ 
+ // ---- 高速版書き込み（paging用）　普通のメモリを優先的に処理する
+-void MEMCALL memp_write8_paging_fast(UINT32 address, REG8 value) {
++void MEMCALL memp_write8_paging_fast(UINT32 address, REG8 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 1, (UINT32)value, 1);
+ 	UINT32 raw = address;
+ 
+ 	if (address < I286_MEMWRITEMAX) {
+@@ -2887,7 +2899,8 @@ void MEMCALL memp_write8_paging_fast(UINT32 address, REG8 value) {
+ 	CPU_EXTMEMBASE[address] = (UINT8)value;
+ }
+ 
+-void MEMCALL memp_write16_paging_fast(UINT32 address, REG16 value) {
++void MEMCALL memp_write16_paging_fast(UINT32 address, REG16 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 2, (UINT32)value, 1);
+ 	UINT32 raw = address;
+ 
+ 	if (address < (I286_MEMWRITEMAX - 1)) {
+@@ -2902,7 +2915,8 @@ void MEMCALL memp_write16_paging_fast(UINT32 address, REG16 value) {
+ 	STOREINTELWORD(CPU_EXTMEMBASE + address, value);
+ }
+ 
+-void MEMCALL memp_write32_paging_fast(UINT32 address, UINT32 value) {
++void MEMCALL memp_write32_paging_fast(UINT32 address, UINT32 value) {
++	if (g_ctl_wp_n) ctl_wpcheck(address, 4, (UINT32)value, 1);
+ 	UINT32 raw = address;
+ 
+ 	if (address < (I286_MEMWRITEMAX - 3)) {
+diff --git a/i386c/ia32/cpu.c b/i386c/ia32/cpu.c
+index 077259c..6d3294a 100755
+--- a/i386c/ia32/cpu.c
++++ b/i386c/ia32/cpu.c
+@@ -73,6 +73,9 @@ int cpu_debug_rep_cont = 0;
+ CPU_REGS cpu_debug_rep_regs;
+ #endif
+ 
++extern int g_ctl_hook;
++extern void ctl_hook(unsigned int cs, unsigned int eip);
++
+ void
+ exec_1step(void)
+ {
+@@ -85,6 +88,7 @@ exec_1step(void)
+ #if defined(ENABLE_TRAP)
+ 	steptrap(CPU_CS, CPU_EIP);
+ #endif
++if (g_ctl_hook) ctl_hook(CPU_CS, CPU_EIP);
+ 
+ #if defined(IA32_INSTRUCTION_TRACE)
+ 	ctx[ctx_index].regs = CPU_STATSAVE.cpu_regs;
+@@ -288,6 +292,7 @@ exec_allstep(void)
+ #if defined(ENABLE_TRAP)
+ 		steptrap(CPU_CS, CPU_EIP);
+ #endif
++	if (g_ctl_hook) ctl_hook(CPU_CS, CPU_EIP);
+ 
+ #if defined(IA32_INSTRUCTION_TRACE)
+ 		ctx[ctx_index].regs = CPU_STATSAVE.cpu_regs;
+diff --git a/i386c/ia32/exception.c b/i386c/ia32/exception.c
+index 7744b65..a0259f8 100755
+--- a/i386c/ia32/exception.c
++++ b/i386c/ia32/exception.c
+@@ -24,6 +24,8 @@
+  */
+ 
+ #include <compiler.h>
++extern int g_ctl_int_n;
++extern void ctl_intcheck(int num, int intrtype);
+ #include "cpu.h"
+ #include "ia32.mcr"
+ 
+@@ -226,6 +228,7 @@ interrupt(int num, int intrtype, int errorp, int error_code)
+ {
+ 	descriptor_t gsd;
+ 	UINT idt_idx;
++	if (g_ctl_int_n) ctl_intcheck(num, intrtype);
+ 	UINT32 new_ip;
+ 	UINT16 new_cs;
+ 	int exc_errcode;
+diff --git a/pccore.c b/pccore.c
+index 4145861..9a498dc 100644
+--- a/pccore.c
++++ b/pccore.c
+@@ -867,7 +867,7 @@ void pccore_setdefault(void) {
+   np2cfg.BEEP_VOL = 2; /* Mid */
+   np2cfg.memcheckspeed = 8; /* Fast memory check: ON */
+   np2cfg.ITF_WORK = 1; /* Ensure POST screen with BEEP */
+-  np2cfg.usecdecc = 1;
++  np2cfg.usecdecc = 0;
+ 
+ #if defined(CPUCORE_IA32)
+   np2cfg.EXTMEM = 32; /* 32MB for NP21 */
+diff --git a/sdl/np2.c b/sdl/np2.c
+index 80e2f97..e3205f2 100755
+--- a/sdl/np2.c
++++ b/sdl/np2.c
+@@ -33,6 +33,7 @@
+ #include	<embed/vramhdl.h>
+ #include	<embed/menubase/menubase.h>
+ #include	"sysmenu.h"
++#include	"ctlsrv.h"
+ #if defined(SUPPORT_NET)
+ #include	<network/net.h>
+ #endif
+@@ -485,6 +486,7 @@ int np2_main(int argc, char *argv[]) {
+ #endif	/* __LIBRETRO__ */
+ 
+ 	initload();
++	np2cfg.usecdecc = 0;
+ #if defined(SUPPORT_WAB)
+ 	wabwin_readini();
+ #endif	// defined(SUPPORT_WAB)
+@@ -586,6 +588,7 @@ int np2_main(int argc, char *argv[]) {
+ 						if(np2cfg.idetype[j] == SXSIDEV_CDROM) {
+ 							if(!(setmedia & (1 << j))) {
+ 								np2_main_cd_drv[np2_main_cd_images_count] = j;
++								milstr_ncpy(np2cfg.idecd[j], fullpath, MAX_PATH);
+ 								setmedia |= 1 << j;
+ 							}
+ 							break;
+@@ -636,6 +639,7 @@ int np2_main(int argc, char *argv[]) {
+ 	taskmng_initialize();
+ 	pccore_init();
+ 	S98_init();
++	{ const char *cp = getenv("NP2_CTL_PORT"); if (cp) ctlsrv_start(atoi(cp)); }
+ 
+ #if defined(SUPPORT_NET)
+ 	np2net_init();
+@@ -662,7 +666,7 @@ int np2_main(int argc, char *argv[]) {
+ #endif	/* defined(SUPPORT_RESUME) */
+ 
+ 	for (i = 0; i < np2_main_cd_images_count; i++) {
+-		if (i < 1) {
++		if (0 && i < 1) {
+ 			sxsi_devopen(np2_main_cd_drv[i], np2_main_cd_images_paths[i]);
+ 		}
+ 	}
+@@ -812,6 +816,7 @@ havemmx(void)
+ static void np2exec()
+ {
+ 	while(taskmng_isavail()) {
++		ctlsrv_poll();
+ #if !defined(__LIBRETRO__)
+ 		if(g_u8ControlState == 1) {
+ 			statsave_save_d();
+diff --git a/wab/cirrus_vga.c b/wab/cirrus_vga.c
+index 868c396..4b5eed4 100644
+--- a/wab/cirrus_vga.c
++++ b/wab/cirrus_vga.c
+@@ -5095,7 +5095,7 @@ void pc98_cirrus_vga_save()
+ 	array_write(f, pos, &cirrusvga_wab_42e1, sizeof(cirrusvga_wab_42e1));
+ 	
+ 	TRACEOUT(("CIRRUS VGA datalen=%d, (max %d bytes)", pos, sizeof(cirrusvga_statsavebuf)));
+-#if defined(_WIN32)
++#if defined(NP2_WIN)
+ 	// テスト用
+ 	if(pos > sizeof(cirrusvga_statsavebuf)){
+ 		MessageBox(NULL, _T("State save: Buffer Full"), _T("Warning"), 0);
+@@ -5474,7 +5474,7 @@ void ConvertYUV2RGB(int width, unsigned char *srcYUV16, unsigned char *dstRGB32L
+ 	}
+ }
+ 
+-#if defined(_WIN32)
++#if defined(NP2_WIN)
+ static HPALETTE cirrusvga_hPalette = NULL;
+ static HPALETTE cirrusvga_oldPalette = NULL;
+ #endif
+@@ -5492,7 +5492,7 @@ int cirrusvga_drawGraphic(){
+ #endif
+ 	int i, j, width, height, bpp;
+ 	uint32_t_ line_offset = 0;
+-#if defined(_WIN32)
++#if defined(NP2_WIN)
+ 	LOGPALETTE * lpPalette;
+ 	HDC hdc = np2wabwnd.hDCBuf;
+ #endif

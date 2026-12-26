@@ -1,0 +1,29 @@
+--- a/md.ld
++++ b/md.ld
+@@ -97,11 +97,15 @@
+   .bss 0xE0FF0000 + SIZEOF (.data) :
+   {
+     _start = . ;
++    /* Kotsujin : gros tableaux peu lus d'abord ; tout le reste tombe au-dessus de FF8000, en adressage court (.w) dans src/*.s ; verifie par ram_courte.py */
++    *(.bss.enn .bss.enn.*) *(.bss.hx .bss.hx.*) *(.bss.hy .bss.hy.*) *(.bss.hang .bss.hang.*) *(.bss.segs .bss.segs.*) *(.bss.bal .bss.bal.*) *(.bss.puc .bss.puc.*) *(.bss.place .bss.place.*) *(.bss.usage .bss.usage.*) *(.bss.libre_t .bss.libre_t.*) *(.bss.eto .bss.eto.*) *(.bss.tir .bss.tir.*) *(.bss.deb .bss.deb.*) *(.bss.sv .bss.sv.*) *(.bss.etoc .bss.etoc.*) *(.bss.sats .bss.sats.*) *(.bss.cibles .bss.cibles.*) *(.bss.lha .bss.lha.*) *(.bss.lhx .bss.lhx.*) *(.bss.lhy .bss.lhy.*) *(.bss.plist .bss.plist.*) *(.bss.pangle .bss.pangle.*) *(.bss.vdpSpriteCache .bss.vdpSpriteCache.*) *(.bss.pan_t .bss.pan_t.*) *(.bss.allocStack .bss.allocStack.*)
+     *(.shbss)
+     *(.bss .bss.*)
+     *(COMMON)
+     _bend = . ;
+   } > ram
++  /* memes variables, adresse E0FFxxxx + 1F000000 = FFFFxxxx, donc lisibles en (nom_c).w */
++  PROVIDE(decor_carte_c = decor_carte + 0x1F000000); PROVIDE(gros_masque_c = gros_masque + 0x1F000000); PROVIDE(eto_masque_c = eto_masque + 0x1F000000); PROVIDE(fum_masque_c = fum_masque + 0x1F000000); PROVIDE(bout_masque_c = bout_masque + 0x1F000000); PROVIDE(ecl_masque_c = ecl_masque + 0x1F000000); PROVIDE(deb_masque_c = deb_masque + 0x1F000000); PROVIDE(plein_d_c = plein_d + 0x1F000000); PROVIDE(plein_g_c = plein_g + 0x1F000000); PROVIDE(perdus0_c = perdus0 + 0x1F000000); PROVIDE(aff_perdus_c = aff_perdus + 0x1F000000); PROVIDE(aff_manques_c = aff_manques + 0x1F000000); PROVIDE(cadres_c = cadres + 0x1F000000); PROVIDE(th_c = th + 0x1F000000); PROVIDE(tw_c = tw + 0x1F000000); PROVIDE(ty_c = ty + 0x1F000000); PROVIDE(tx_c = tx + 0x1F000000); PROVIDE(pat_c = pat + 0x1F000000); PROVIDE(defilpx_c = defilpx + 0x1F000000); PROVIDE(balact_c = balact + 0x1F000000); PROVIDE(ballib_c = ballib + 0x1F000000); PROVIDE(rang_c = rang + 0x1F000000); PROVIDE(f1708_c = f1708 + 0x1F000000); PROVIDE(jou_c = jou + 0x1F000000); PROVIDE(niveau_c = niveau + 0x1F000000); PROVIDE(etolib_c = etolib + 0x1F000000); PROVIDE(etoact_c = etoact + 0x1F000000); PROVIDE(image_c = image + 0x1F000000); PROVIDE(debact_c = debact + 0x1F000000); PROVIDE(deblib_c = deblib + 0x1F000000); PROVIDE(eto_tuile_c = eto_tuile + 0x1F000000); PROVIDE(fum_tuile_c = fum_tuile + 0x1F000000); PROVIDE(satp_c = satp + 0x1F000000); PROVIDE(neto_c = neto + 0x1F000000); PROVIDE(temps_c = temps + 0x1F000000); PROVIDE(aniv_c = aniv + 0x1F000000); PROVIDE(bl_c = bl + 0x1F000000);
+ 
+   .stab 0 (NOLOAD) :
+   {
+--- a/makefile.gen
++++ b/makefile.gen
+@@ -175,7 +175,7 @@
+ 
+ $(OUT)/rom.out: $(OUT)/sega.o $(OUT)/cmd_ $(LIBMD)
+ 	$(MKDIR) -p $(dir $@)
+-	$(CC) -m68000 -B$(BIN) -n -T $(GDK)/md.ld -nostdlib $(OUT)/sega.o @$(OUT)/cmd_ $(LIBMD) $(LIBGCC) -o $(OUT)/rom.out -Wl,--gc-sections -flto -flto=auto -ffat-lto-objects
++	$(CC) -m68000 -B$(BIN) -n -T $(GDK)/md.ld -nostdlib $(OUT)/sega.o @$(OUT)/cmd_ $(LIBMD) $(LIBGCC) -o $(OUT)/rom.out -Wl,--gc-sections -fdata-sections -flto -flto=auto -ffat-lto-objects
+ 	$(RM) $(OUT)/cmd_
+ 
+ $(OUT)/cmd_: $(OBJS)

@@ -1,0 +1,8 @@
+-- envoi.sh : lignes prises par l'envoi pendant le retour d'ecran (au-dela de 45, le haut de l'image s'allume en retard) et pieces reportees
+local e=function(x) return tonumber(os.getenv(x)) end; local D,Q=os.getenv("TESTDIR"),os.getenv("NOM"); local a=e("ETAT"); local r=mainmemory.read_u16_be; local ns,mx=0,0; local w=mainmemory.write_u16_be; client.speedmode(6400); client.unpause()
+for i=1,900 do if r(a+12)==3 then break end; joypad.set(i%8<4 and {Start=true} or {},1); emu.frameadvance() end
+local niv=e("NIV"); if niv then w(a+48,1) end; if not niv then mainmemory.write_u8(e("DEMON"),3) end
+local der,pret,n=0,not niv,0; local H,man,ni,pire={},0,0,{}; local A,B=e("DEBUT"),e("FIN"); local t0=nil; local log=io.open(D.."envoi_"..Q..".txt","w")
+for f=1,30000 do emu.frameadvance(); n=r(a); if not pret and n>=20 then w(a+34,1234); w(a+36,777); w(a+38,B+50); w(a+32,niv); pret=true; while r(a)>=20 do emu.frameadvance() end; n=r(a) end
+ if pret and (niv or r(a+12)==0) then if n~=der and n>=A and n<=B then ni=ni+1; local v=r(a+30)%256; local z=r(a+22); ns=ns+z; if z>mx then mx=z end; if n==8010 then pire[#pire+1]='(8010:'..v..')' end; local k=v>=60 and 60 or math.floor(v/5)*5; H[k]=(H[k] or 0)+1; if not m0 then m0=r(a+16) end; man=(r(a+16)-m0)%65536; if v>40 then pire[#pire+1]=n..":"..v end end; der=n; if n>=B then break end end end
+log:write(Q," images ",ni," : "); for k=0,60,5 do if H[k] then log:write(k,"+ ",H[k],"  ") end end; log:write(" | > 40 lignes ",#pire,", sprites ",math.floor(ns/math.max(ni,1))," max ",mx,", pieces reportees ",man," ",table.concat(pire," ",1,math.min(12,#pire)),"\n"); log:close(); client.exit()

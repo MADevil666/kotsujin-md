@@ -1,0 +1,76 @@
+# Liste blanche : seuls les outils et les sources écrites à la main sont publiés.
+# Pas de fichiers du jeu d'origine, d'images, de musiques, de captures, de ROM ni de fichiers générés
+# (ils se régénèrent depuis le jeu d'origine : voir README.md).
+/*
+!/.gitignore
+!/README.md
+
+!/extraction/
+/extraction/*
+!/extraction/*.py
+
+!/emulation/
+/emulation/*
+!/emulation/*.py
+
+!/oracle/
+/oracle/*
+!/oracle/*.py
+!/oracle/*.sh
+!/oracle/*.ld
+
+# --- son
+!/son/
+/son/*
+!/son/*.py
+!/son/pilote/
+
+# --- outils : seulement nos modifications
+!/outils/
+/outils/*
+!/outils/pc98/
+/outils/pc98/*
+!/outils/pc98/*.py
+!/outils/sgdk_modifs/
+!/outils/np2kai/
+/outils/np2kai/*
+!/outils/np2kai/modifs/
+
+!/megadrive/
+/megadrive/*
+!/megadrive/README.md
+!/megadrive/build.bat
+!/megadrive/mk.sh
+!/megadrive/donnees.sh
+!/megadrive/ram_courte.py
+
+# --- convertisseurs (ordre.json : noms des images seulement)
+!/megadrive/gen/
+/megadrive/gen/*
+!/megadrive/gen/*.py
+!/megadrive/gen/ordre.json
+
+# --- jeu (SGDK) ; les autres fichiers de src sont générés
+!/megadrive/src/
+/megadrive/src/*
+!/megadrive/src/boot/
+!/megadrive/src/main.c
+!/megadrive/src/jeu.c
+!/megadrive/src/jeu.h
+!/megadrive/src/affiche.c
+!/megadrive/src/affiche.h
+!/megadrive/src/affiche_a.s
+!/megadrive/src/logique_a.s
+!/megadrive/src/son.c
+!/megadrive/src/binaires.s
+!/megadrive/src/dma_petit.c
+!/megadrive/src/drv_xgm2.s
+
+# --- essais (BizHawk)
+!/megadrive/test/
+/megadrive/test/*
+!/megadrive/test/*.py
+!/megadrive/test/*.lua
+!/megadrive/test/*.sh
+!/megadrive/test/cfg.ini
+**/__pycache__/
