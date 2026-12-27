@@ -373,7 +373,7 @@ static ENN *libre(S16 g){ ENN *e; if(g==-1){ if((e=dans(occ+64,32))) return e; i
 static ENN *libre_apres(U16 g,const ENN *s){ S16 i=PLACE(s); return dans(occ+i,(S16)((g<<5)+32-i)); }
 /* places dont f2 a le bit 0x2000 (fiche seule ecrit f2) : cibles de la recherche 5C1D */
 static struct { U16 e,o; } cibles[NENN]; static U8 ncib,est_cib[NENN];   /* adresses basses : la RAM est presque pleine */
-#define HAUTE(t,a) ((t*)(0xFFFF0000UL|(a)))
+#define HAUTE(t,a) ((t*)(BASE16|(a)))
 static void cible(ENN *s){ U16 i=PLACE(s); if(!est_cib[i]){ est_cib[i]=1; cibles[ncib].e=(U16)(U32)s; cibles[ncib++].o=(U16)(U32)(occ+i); } }
 /* 63D6 */
 static void fiche(ENN *s,U16 n){ const U8 *f=DAT+n*0x1C; U16 v,i;
@@ -863,7 +863,7 @@ static void fond_pose(FONDE *f,FONDE *fin){ FONDE *g=f; U16 i,n=fin-f; if(!n) re
   U16 j=njrn;   /* deja au journal */
 #endif
   if(ligne) g+=image%n;   /* une ligne deborde : les absents changent */
-  for(i=n;i;i--){ ENN *e=(ENN*)(0xFFFF0000UL|g->e); S16 x=e->x,y=e->y; e->x=g->x; e->y=g->y; objet(im(e->img),e,g->coul); e->x=x; e->y=y; if(++g==fin) g=f; }
+  for(i=n;i;i--){ ENN *e=(ENN*)(BASE16|g->e); S16 x=e->x,y=e->y; e->x=g->x; e->y=g->y; objet(im(e->img),e,g->coul); e->x=x; e->y=y; if(++g==fin) g=f; }
 #ifdef ESSAI
   njrn=j;
 #endif
@@ -961,7 +961,7 @@ static void anime_armes(void){ TIR *t; LAS2 *m;
    ou depassent MAXCASB cases restent des sprites ; une explosion entree au plan y reste. Au-dessus des ennemis, sous les tirs et le vaisseau (exp_devant). */
 /* ---- corps d'un boss au plan A : immobile depuis trois images et cale sur les cases comme prevu (gen/sprites.py). Il est prioritaire ; tout ce qui passe devant lui aussi (exp_devant).
    Dans son rectangle, les boulettes restent des sprites (bplan) et les etoiles et fumees ne sont pas posees (corps_filtre). La carte n'est ecrite qu'aux changements (montre, main.c). */
-U16 corps_on,corps_coul,corps_pos,*corps_t,corps_bx=0x4000,corps_by,corps_bl,corps_bh; ENN *corps_pl,*corps_e; SPR *corps_s; static S16 corps_x,corps_y; static U16 corps_n,corps_tu;
+U16 corps_on,corps_coul,corps_pos,*corps_t,corps_bx=0x4000,corps_by,corps_bl,corps_bh; ENN *corps_pl,*corps_e; SPR *corps_s; static S16 corps_x,corps_y; static U16 corps_n; U16 corps_tu;
 static void corps_prepare(void){ ENN *e=corps_e; const IMG *m; const CORPS *c; U16 i,t; S16 x,y,cx,cy,px,py; corps_pl=0; corps_bx=0x4000; if(!corps_on||!e) return;
   if(texte_n||bilan!=0xFF||!niveau||occ[PLACE(e)]==0xFF||e->f1&0x26){ corps_n=0; return; }
   { const ENN *p=e; while(p->f1&0x100){ p=p->parent; if(p->id!=e->id){ corps_n=0; return; } } } corps_coul=0x4000; posabs(e,&px,&py);   /* accroche a un parent au debut du combat */ m=im(e->img); for(c=CORPS_T,i=0;i<NCORPS&&c->num!=m->num;i++) c++; if(i==NCORPS){ corps_n=0; return; }

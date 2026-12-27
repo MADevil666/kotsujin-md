@@ -71,5 +71,20 @@ VOL_COL: .incbin "src/vol_col.bin"
     .globl VOL_RANG
 VOL_RANG: .incbin "src/vol_rang.bin"
     .align 4
+    .ifndef ESSAI                       /* oracle/compile68.sh : sans le programme du Mega-CD */
+    .globl DISTB
+DISTB: .incbin "src/distb.bin"
+    .align 4
+    .globl SUB_BIN
+SUB_BIN: .incbin "out/sub/sub.bin"
+    .align 4
+    .globl SUB_BIN_FIN
+SUB_BIN_FIN:
+    .globl SUB_DEBUT
+SUB_DEBUT: .incbin "out/sub/debut.bin"
+    .align 4
+    .globl SUB_DEBUT_FIN
+SUB_DEBUT_FIN:
+    .endif
     .globl BAL_COUCHES
 BAL_COUCHES: .include "src/bal_couches.inc"

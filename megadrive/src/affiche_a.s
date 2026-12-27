@@ -326,7 +326,11 @@ vol_boucle: movem.l d2-d7/a2-a6,-(sp)
         movea.l a2,a3                   /* ou ranger la suivante */
         moveq   #0,d6                   /* cases */
         lea     BIT,a6
+#ifdef SUB
+1:      moveq   #0,d0
+#else
 1:      moveq   #-1,d0                  /* enn est sous FF8000 : pas d'extension de signe */
+#endif
         move.w  2(a2),d0
         movea.l d0,a0
         cmpi.b  #0xFF,(a0)

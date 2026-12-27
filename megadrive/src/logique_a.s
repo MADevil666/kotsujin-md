@@ -1021,12 +1021,27 @@ cdist:  moveq   #0,d1                   /* a2 = apres la cible ; ecarts de moins
         jcc     clent
         cmpi.w  #256,d0
         jcc     clent
+#ifdef SUB                              /* table symetrique, en octets : distance moins le plus grand des deux ecarts */
+        cmp.w   d0,d1
+        jcc     1f
+        exg     d0,d1
+        andi.l  #0xFFFF,d1              /* le haut de d0 n'est pas nul */
+1:      movea.w d1,a0
+        lsl.w   #8,d1
+        add.w   d0,d1
+        addi.l  #DISTB,d1
+        exg     d1,a0
+        moveq   #0,d0
+        move.b  (a0),d0
+        add.w   d1,d0
+#else
         lsl.w   #8,d1
         add.w   d0,d1
         add.l   d1,d1
         lea     DISTS,a0
         moveq   #0,d0
         move.w  (a0,d1.l),d0
+#endif
         jra     cfin
 clent:  move.l  d3,-(sp)
         moveq   #0,d1

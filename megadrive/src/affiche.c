@@ -1,7 +1,7 @@
 #include "affiche.h"
 #include "donnees.h"
 CASE etoc[3][MAXETO],*etocp=etoc[0]; U16 netoc[3],etopage,neto,eto_tuile,fum_tuile,deb_masque,bout_masque,ecl_masque,gros_masque,eto_masque,fum_masque; CASE *eto_fin; U8 bal_plan; U16 bal_page,bal_tuile,bal_comp,bal_nc; U32 *bal_t[2],*bal_tp;
-static SPR sats[2][MAXSPR+1]; static U8 tampon; SPR *sat=sats[0],*satfin=sats[0]+MAXSPR,*satp; U16 nspr; ENVOI envois[MAXENV]; U16 nenv,tuiles_env,aff_perdus,aff_manques,aff_evince,aff_budget=160; const U16 *decor_carte; const U16 *rangees[26]; U16 rangee_vue=0xFFFF;
+SPR sats[2][MAXSPR+1]; static U8 tampon; SPR *sat=sats[0],*satfin=sats[0]+MAXSPR,*satp; U16 nspr; ENVOI envois[MAXENV]; U16 nenv,tuiles_env,aff_perdus,aff_manques,aff_evince,aff_budget=160; const U16 *decor_carte; const U16 *rangees[26]; U16 rangee_vue=0xFFFF;
 /* cache : la memoire video des sprites est une suite de segments (ordre des adresses) ; le curseur avance et reprend ceux qui n'ont pas servi
    aux deux dernieres images. Un bloc = toutes les tuiles d'une vue. */
 #define NSEG 200

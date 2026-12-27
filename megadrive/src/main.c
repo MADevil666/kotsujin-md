@@ -289,6 +289,7 @@ static void trame_(void)
     etat.logique = q->logique; etat.affiche = q->affiche; etat.nspr = q->nspr; etat.perdus = q->perdus; etat.manques = q->manques; etat.decor = q->decor; etat.niveau = niveau; etat.bilan = bilan; etat.envoi = (u8)(GET_VCOUNTER - t);
 }
 #define FINALE 16
+#include "cd.h"
 static void police(u16 jeu)                // caracteres des textes : un jeu pour les niveaux, un pour la fin, un pour les questions ; plus rien ne doit attendre l'affichage
 {
     static u8 vu = 255; u32 t[8]; txt_jeu = jeu; if (vu == jeu) return; vu = jeu;
@@ -304,8 +305,8 @@ static void niveau_debut(u16 n)
     rythme = 0; cadence = 0;
     if (n == FINALE) PAL_setColor(0, 0xEEE);                                                    // l'ecran est blanc : il le reste pendant le chargement
     ecran_non(); if (pan_k != side) pan_charge(side);
-    if (n == FINALE) jeu_finale(); else { jeu_niveau(n); fondu = n == 6 ? 1000 : 0; fondupas = n == 6 ? 0 : 10; }
-    n = niveau; police(n == 6); aff_init(T_SPR, n == 6 ? N_SPR - 16 : N_SPR);   /* fin : 16 tuiles pour le dernier message */ enc->neto = eto_n = 0; enc->defil = defilpx; enc->texte = 0; decor_debut(n); pan_ouvre();
+    if (cd) cd_avant(); if (n == FINALE) jeu_finale(); else { jeu_niveau(n); fondu = n == 6 ? 1000 : 0; fondupas = n == 6 ? 0 : 10; }
+    if (cd) cd_niveau(n); n = niveau; police(n == 6); aff_init(T_SPR, n == 6 ? N_SPR - 16 : N_SPR);   /* fin : 16 tuiles pour le dernier message */ enc->neto = eto_n = 0; enc->defil = defilpx; enc->texte = 0; decor_debut(n); pan_ouvre();
     fondu_vu = ~fondu; memset(fond_t, 0xFF, 8); fondu_suit(); if (finale) enc->cram[0] = 0xEEE; SYS_disableInts(); enc->corps = 0; montre(enc); SYS_enableInts(); enc->nordre = 0; VDP_clearPlane(BG_A, TRUE); ecran_oui(); son_niveau(n);   // finale : blanc jusqu'a l'allumage, sinon une image a moitie noire
 }
 // ---- manette : boutons qui viennent d'etre enfonces
@@ -461,7 +462,7 @@ static void saisie(u16 rang, bool fige)
 #define NOIRE    TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, T_NOIR)
 static bool enchaine;                      // le titre suit l'ouverture : tout est deja en memoire video
 static const u8 *ch_src; static u16 ch_dst, ch_n; static bool ch_carte;   // tuiles a envoyer, 128 par image ; la carte (dans cases) part apres elles, d'un coup
-static u16 glisse[2][2];
+#define glisse ((u16(*)[2])bal_t[0])      // tampon des tuiles composees, libre pendant l'ouverture
 #define MASQUE(i, s) 128 + 32 * i, 0x0700 | s, TILE_ATTR_FULL(PAL2, TRUE, FALSE, FALSE, T_MASQUE), 128
 static const u16 MASQUES[32] = {MASQUE(0, 1), MASQUE(1, 2), MASQUE(2, 3), MASQUE(3, 4), MASQUE(4, 5), MASQUE(5, 6), MASQUE(6, 7), 0, 0, 0, 1};   // le huitieme, hors de l'ecran, ferme la chaine
 static void ouv_part(u16 dx)               // l'image prete part ; dx : decalage vers la droite
@@ -555,7 +556,7 @@ static u16 titre(void)                     // 43D6 ; 0 NORMAL, 1 SCORE, 2 CONFIG
     etat.mode = 3; bouton();
     while (TRUE)
     {
-        mot(11, 22, t & 16 ? "           " : M[s], 0); mot(9, 2, reg.invincible ? "INVINCIBLE" : "          ", 3); image_fixe(2); son_image();
+        mot(11, 22, t & 16 ? "           " : M[s], 0); if (cd) mot(1, 22, "MEGA-CD", 3); mot(9, 2, reg.invincible ? "INVINCIBLE" : "          ", 3); image_fixe(2); son_image();
         if (etat.direct || ++t >= 560) return 4;
         u16 b = bouton(); if (b & BUTTON_UP && s) { s--; t = 0; } if (b & BUTTON_DOWN && s < 3) { s++; t = 0; }
         u16 c = b & (BUTTON_UP | BUTTON_DOWN | BUTTON_LEFT | BUTTON_RIGHT);
@@ -610,7 +611,7 @@ static void reglages(void)
     }
     zik(-2);
 }
-static void partie_debut(u16 n) { f1708 = 1; jeu_partie(); record = classe[0].score; jeu_armes(n); pan_credit = '0' + credits; niveau_debut(n); }
+static void partie_debut(u16 n) { f1708 = 1; cd_ordre(C_PARTIE); jeu_partie(); record = classe[0].score; jeu_armes(n); pan_credit = '0' + credits; niveau_debut(n); }
 static void accueil(void)                  // jusqu'au depart d'une partie ou d'une demo
 {
     static const u8 DEMOS[4] = {1, 2, 4, 7}; static bool deja; u16 c;
@@ -633,7 +634,7 @@ static void perdu(void)
     if (!demo)
     {
         fondumin = 900; fondupas = -10; u16 q = classe_entre(); if (q != 0xFF) { saisie(q, TRUE); sauve(TRUE); } zik(-1);     // 3062 : le nom se saisit des la perte du dernier vaisseau, avant CONTINUE ?
-        if (credits && demande(TRUE)) { credits--; pan_credit = pan_voulu[35] = '0' + credits; son_reprend(); jeu_reprend(); return; }
+        if (credits && demande(TRUE)) { credits--; pan_credit = pan_voulu[35] = '0' + credits; son_reprend(); cd_ordre(C_REPREND); jeu_reprend(); return; }
         zik(12);
     }
     f170b |= 0x40; f170a |= 0x40; jou.invinc = 1; jou.mort = 1; fin_partie = 280;
@@ -658,7 +659,7 @@ static bool suite(void)
 {
     if (demo) { while (prets) ; retour(); return TRUE; }                                         // 0C05 : une demo finie passe au classement, sans attendre la fin des touches enregistrees
     if (niveau <= 5) { if (reg.atteint < niveau + 1 && niveau < 5) reg.atteint = niveau + 1; niveau_debut(niveau < 5 ? niveau + 1 : FINALE); return FALSE; }
-    while (prets) ; for (u16 i = niveau == 7 ? 32 : 178; i; i--) { VDP_waitVBlank(FALSE); son_image(); }
+    cd_quitte(); while (prets) ; for (u16 i = niveau == 7 ? 32 : 178; i; i--) { VDP_waitVBlank(FALSE); son_image(); }
     if (niveau == 6) { if (rang) mania = 1; else conseil(); }                                   // BB93
     u16 q = classe_entre();
     if (q != 0xFF)
@@ -691,10 +692,16 @@ static bool image_passee(u16 n)
     enc->neto = a->neto; enc->corps = a->corps; enc->corps_pos = a->corps_pos; enc->page = a->page; enc->images = n; enc->position = position; enc->score = jou.score; enc->alea = alea; enc->nspr = nspr; enc->perdus = aff_perdus; enc->manques = aff_manques; enc->affiche = 0;
     SYS_disableInts(); prets++; SYS_enableInts(); enc = enc == im ? im + 1 : im; while (prets > 1) ; return fini;
 }
+static u8 touches(u16 j)
+{
+    u16 tir = BUTTON_A | BUTTON_C, bombe = BUTTON_B; if (reg.inverse) { tir = BUTTON_B; bombe = BUTTON_A | BUTTON_C; }
+    return (j & BUTTON_UP ? 1 : 0) | (j & BUTTON_DOWN ? 2 : 0) | (j & BUTTON_LEFT ? 4 : 0) | (j & BUTTON_RIGHT ? 8 : 0) | (j & tir ? 0x10 : 0) | (j & bombe ? 0x20 : 0);
+}
+#include "cd_image.h"
 #define FIN_PARTIE if (f170b & 0x40) { if (f170b & 0x3F || !--fin_partie) { retour(); n = 0; } } else if (!(f1708 & 1)) perdu();
 int main(bool dur)
 {
-    u16 n = 0, limite = 1989; ecran_non();                                                     // rien a voir avant l'ouverture, qui rallume
+    u16 n = 0, limite = 1989, b_garde = 0; ecran_non();                                                     // rien a voir avant l'ouverture, qui rallume
     VDP_setScreenWidth320(); VDP_setPlaneSize(32, 32, FALSE); VDP_setBGAAddress(0xC000); VDP_setBGBAddress(0xE000); VDP_setHScrollTableAddress(0xE800); VDP_setSpriteListAddress(0xEC00); VDP_setWindowAddress(0xF000); VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE); DMA_setMaxTransferSize(0); MEM_free(dmaDataBuffer); dmaDataBuffer = NULL; MEM_free(dmaQueues); dmaQueues = NULL; cases = MEM_alloc(2048); texte = MEM_alloc(1344); im = enc = MEM_alloc(2 * sizeof(IMAGE));   /* ordre voulu : deux trous, l'un de 6036 octets, l'autre de 3828 (test/memoire.sh) */ memset(im, 0, 2 * sizeof(IMAGE)); memset(cases, 0, 2048); bal_t[0] = MEM_alloc(2 * MAXCOMP * 32); bal_t[1] = bal_t[0] ? bal_t[0] + MAXCOMP * 8 : NULL; corps_t = (U16*)vdpSpriteCache; etat.libre = MEM_getFree();   // le cache de sprites de SGDK (768 octets), son tampon (2 Ko) et sa file de DMA ne servent plus apres le demarrage
     VDP_loadTileData((const u32*)ETOILES, T_ETO, ETOILES_N, DMA); eto_tuile = TILE_ATTR_FULL(PAL2, 0, 0, 0, T_ETO); VDP_loadTileData((const u32*)FUMEES, T_FUM, FUMEE_N, DMA); fum_tuile = TILE_ATTR_FULL(PAL2, 0, 0, 0, T_FUM);
     u32 noir[8]; for (u16 i = 0; i < 8; i++) noir[i] = 0x11111111UL * NOIR; VDP_loadTileData(noir, T_NOIR, 1, CPU);
@@ -705,17 +712,18 @@ int main(bool dur)
     envoi(texte + 3 * 32 + 3, 0xC000 + 5 * 64 + 6, 22); envoi(texte + 9 * 32 + 3, 0xC000 + 11 * 64 + 6, 5); envoi(texte + 9 * 32 + 13, 0xC000 + 11 * 64 + 26, 5); for (u16 i = 0; i < 3; i++) envoi(texte + (7 + i) * 32 + 1, 0xC000 + (9 + i) * 64 + 2, 22);
     for (u16 i = 0; i < 9; i++) o_texte[i] = enc->o[i]; enc->nordre = 0;
     JOY_setSupport(PORT_1, JOY_SUPPORT_3BTN); JOY_setSupport(PORT_2, JOY_SUPPORT_OFF);           // une lecture courte
-    son_init(); exp_on = ray_on = exp_court = vol_on = ecl_court = 1; corps_on = corps_t != NULL; sauve(FALSE); accueil(); trames = 0;
+    cd_demarre(); son_init(); exp_on = ray_on = exp_court = vol_on = ecl_court = 1; corps_on = corps_t != NULL; sauve(FALSE); accueil(); trames = 0;
     while (TRUE)
     {
-        if (etat.son) son_essai(etat.son);
-        if (etat.essai)                   // test/niveaux.sh : un niveau entier, joueur invincible (bit 0 de 1707, prevu par le jeu), touches du niveau 1
+        if (etat.son && !cd_vol) son_essai(etat.son);
+        if (etat.essai && !cd_vol)                   // test/niveaux.sh : un niveau entier, joueur invincible (bit 0 de 1707, prevu par le jeu), touches du niveau 1
         {
             f1707 = 0x81; f1708 = 1; alea = (u32)etat.graine_h << 16 | etat.graine_l; jeu_partie(); niveau_debut(etat.essai);
             static const s8 ARMES[8][4] = {{0,-1,0,0},{0,-1,0,0},{1,1,1,0},{2,1,1,0},{3,2,0,2},{4,2,0,2},{5,0,0,0},{6,3,0,1}}; const s8 *w = ARMES[etat.essai];   // comme les references
             jou.arme = w[0]; jou.sub = w[1]; jou.tarme = w[2]; jou.tsub = w[3]; etat.essai = 0; n = 0; limite = etat.limite; aff_perdus = aff_manques = 0;
         }
-        M(0) u16 b = bouton(), j = manette, t0, t1; M(1)
+        if (cd_vol) goto recoit;
+        M(0) u16 b = bouton() | b_garde, j = manette, t0, t1; b_garde = 0; M(1)
         if (demo)
         {
             if (etat.direct) { if (n >= limite) { while (prets) ; if (etat.mode != 1) { etat.mode = 1; zik(-1); } VDP_waitVBlank(FALSE); son_image(); continue; } }   // essais : on s'arrete la
@@ -725,8 +733,27 @@ int main(bool dur)
         else
         {
             if (b & BUTTON_START && !(f170b & 0x40)) { if (pause()) n = 0; continue; }
-            u16 tir = BUTTON_A | BUTTON_C, bombe = BUTTON_B; if (reg.inverse) { tir = BUTTON_B; bombe = BUTTON_A | BUTTON_C; }
-            touche = (j & BUTTON_UP ? 1 : 0) | (j & BUTTON_DOWN ? 2 : 0) | (j & BUTTON_LEFT ? 4 : 0) | (j & BUTTON_RIGHT ? 8 : 0) | (j & tir ? 0x10 : 0) | (j & bombe ? 0x20 : 0);
+            touche = touches(j);
+        }
+        if (cd)                           // la meme image, jouee par l'autre processeur (cd.h)
+        {
+            if (etat.saut) { etat.saut = 0; f170a |= 1; cd_ordre(C_FIN_BOSS); fin_boss(); }
+            cd_lance(TRUE);
+        recoit:
+            if (!cd_recoit()) { while (prets) ; retour(); n = 0; continue; }                      // il ne repond plus : on continue sans lui
+            bool fini = cd_fin && (demo ? !etat.direct : !(f1707 & 0x80)); n++;
+            bool seul = fini || etat.essai || etat.son || etat.saut || (!etat.direct && (f170b & 0x40 ? f170b & 0x3F || fin_partie <= 1 : !(f1708 & 1)));
+            if (!seul)                    // l'image suivante part tout de suite ; pendant ce temps, celle-ci est preparee pour l'ecran
+            {
+                u16 b = bouton(), j = manette;
+                if (demo) { if (etat.direct ? n >= limite : (b & OK || n >= 14000)) { seul = TRUE; b_garde = b; } else touche = TRACES[(demo_n - 1) & 3][n]; }
+                else if (b & BUTTON_START && !(f170b & 0x40)) { seul = TRUE; b_garde = b; }
+                else touche = touches(j);
+                if (!seul) cd_lance(FALSE);
+            }
+            cd_termine(n);
+            if (fini) { if (suite()) n = 0; } else if (!etat.direct) { FIN_PARTIE }
+            continue;
         }
         t0 = heure(); enc->nordre = 0; enc->defil = defilpx; jeu_image(); if (etat.saut) { etat.saut = 0; f170a |= 1; fin_boss(); } t1 = heure(); enc->logique = ecart(t1, t0); M(2)
         if (cad30 && image & 1) { if (image_passee(++n)) { if (suite()) n = 0; } else if (!etat.direct) { FIN_PARTIE } continue; }

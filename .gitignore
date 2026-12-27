@@ -65,8 +65,19 @@
 !/megadrive/src/binaires.s
 !/megadrive/src/dma_petit.c
 !/megadrive/src/drv_xgm2.s
+!/megadrive/src/partage.h
+!/megadrive/src/cd.h
+!/megadrive/src/cd_image.h
 
-# --- essais (BizHawk)
+# --- programme du deuxième processeur (Mega-CD)
+!/megadrive/sub/
+/megadrive/sub/*
+!/megadrive/sub/*.c
+!/megadrive/sub/*.s
+!/megadrive/sub/*.ld
+!/megadrive/sub/mk.sh
+
+# --- essais (BizHawk, Genesis Plus GX)
 !/megadrive/test/
 /megadrive/test/*
 !/megadrive/test/*.py

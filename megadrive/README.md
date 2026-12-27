@@ -233,3 +233,13 @@ ROM : `megadrive/kotsujin.bin`. Au démarrage, le titre ; croix, A ou C tir, B b
   - **Rangement (2026-12-26)** : `megadrive/test/res` vide (les essais le recreent ; `regles.sh` demande `details.sh options2` et `fin4` d'abord, `joue.sh` demande `essai.sh`) ; petits scripts d'essai gardes dans `megadrive/test/anciens` ; `megadrive/versions` : v1.0 (= finale = 19 h 05), v1.0.1, v1.0.2, 18 h 52, 18 h 10, 17 h 08 seulement.
   - **`oracle/ref` en xz (2026-12-26)** : 4,4 Go -> 0,8 Go, contenu identique ; lecture et ecriture par `oracle/compresse.py` (`charge`, `range_`, `paquet`, `depaquet`), qui lit aussi l'ancien format et le convertit (`cd oracle; python compresse.py`).
 - **v1.0.1** : nom du jeu dans l'en-tete. **v1.0.2** : nom de l'auteur du portage au debut de l'ouverture (`PORTAGE`, `PORT_FIN` dans `main.c`, lettres `MINUS` dans `gen/decor.py`) : rangee 24 du plan A, couleur 30, blanche jusqu'au fondu puis rendue au texte jaune. Controle : `bash test/auteur.sh`, `intro.sh`, `depart.sh`.
+
+## v1.1.0 : Mega-CD (2026-12-27, validee sur WonderMega : un tour VERY HARD et un tour MANIA)
+Une seule ROM : si un Mega-CD est la, son 68000 fait tout le moteur (logique et table des sprites) ; sinon le jeu tourne comme la v1.0.2. « MEGA-CD » au titre quand il sert ; C tenu a l'allumage = sans lui.
+- Memoire et echanges : `src/partage.h`. Principal : `src/cd.h`, `src/cd_image.h`. Deuxieme processeur : `sub/` (`sub/mk.sh`, appele par `mk.sh`). Aucun appel au BIOS.
+- L'image N+1 se calcule pendant que N s'affiche : une image de retard de plus au plus sur la manette. S'il ne repond plus, retour au titre puis jeu sans lui.
+- Vitesse, 9000 images, Genesis Plus GX : areas 1 a 5 : 99,9 ; 99,9 ; 98,8 ; 97,7 ; 100 ; finale 100 ; X 99,1 % (ensemble 99,3, contre 89,1 sans).
+- Essais : `bash test/cd_niveaux.sh 9000 [sans]` puis `python test/cd_ecart.py` (0 difference attendue) ; `cd_parcours.py` et `cd_parcours_cmp.py` (partie, demos, CONTINUE, fin) ; `cd_divers.py hasard|reset|sans_c|panne` ; `cd_son.py` et `cd_son_cmp.py` ; `cd_objets.py` (memoire des deux moteurs) ; `cd_fige.py` (photo a image exacte).
+- Ecarts d'ecran avec / sans : allegements differents (`lourde`), et `tour_g` (groupe qui saute son tour quand les 80 sprites sont pris). L'etat du jeu est le meme.
+- Corrige : `cdist` (table en octets) gardait le haut de d0 apres `exg` : mauvaise cible des missiles, area X image 3255.
+- Emulateur des essais `cd_*` : coeur libretro Genesis Plus GX, `test/gpgx/genesis_plus_gx_libretro.dll` (buildbot.libretro.com), pas dans le depot ; faux BIOS fait par `test/gpgx.py`.

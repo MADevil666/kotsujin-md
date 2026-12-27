@@ -59,7 +59,8 @@ O.append('const U8 COM1E31[56]={'+hx(c(0x1E31,56))+'};\nconst U8 COM2072[49]={'+
 info=[]
 for n in range(8):
     d=lis(f'ENEMYDAT.00{n}'); a=lis(f'ENEMYAPP.00{n}'); nf,na=struct.unpack('<H',d[:2])[0],struct.unpack('<H',a[:2])[0]
-    O.append(f'static const U8 D{n}[] __attribute__((aligned(2)))={{'+hx(d[2:])+f'}};\nstatic const U8 A{n}[] __attribute__((aligned(2)))={{'+hx(a[2:])+'};'); P=[]
+    for k,v in(('D',d),('A',a)): O.append(f'#ifndef SUB\nstatic const U8 {k}{n}[] __attribute__((aligned(2)))={{'+hx(v[2:])+'};\n#endif')   # SUB : programme du Mega-CD
+    P=[]
     for v in 'ABC':
         try: q=lis(f'ENEMYPAT.0{n}{v}')
         except OSError: P.append('0'); continue
@@ -68,6 +69,7 @@ for n in range(8):
         O.append(f'static const U16 P{n}{v}[]={{{k},'+hx(num.get(x,num['null'] if 'null' in num else 0) for x in L)+'};'); P.append(f'P{n}{v}')
     info.append((n,nf,na,P))
 O.append('static const U16 P80[18]={'+hx(num[x.lower()] for x in T['motifs80'])+'};')
+O.append('#ifdef SUB\nextern const U8 ZONE_D[],ZONE_A[];   /* recopiees par le processeur principal au debut du niveau */\n'+'\n'.join(f'#define D{n} ZONE_D\n#define A{n} ZONE_A' for n in range(8))+'\n#endif')
 O.append('void jeu_donnees(U16 n){ U16 i; for(i=0;i<18;i++) pat[128+i]=&IM[P80[i]]; switch(n){')
 for n,nf,na,P in info: O.append(f' case {n}: DAT=D{n}; APP=A{n}; nfiches={nf}; apfin={na-1}; PATN[0]={P[0]}; PATN[1]={P[1]}; PATN[2]={P[2]}; break;')
 O.append(' } }'); open(os.path.join(R,'src','jeu_donnees.c'),'w').write('\n'.join(O)+'\n')
@@ -81,3 +83,5 @@ def dist(a,b):
     if not b: return a
     e=2*a; s=b*b; d=e*e+s; a+=e*s//d; b=b*s//d; e=2*a; s=b*b; return a+e*s//(e*e+s)
 open(os.path.join(R,'src','dist.bin'),'wb').write(b''.join(struct.pack('>H',dist(x,y)) for y in range(256) for x in range(256)))
+# la meme pour le Mega-CD, en octets : distance moins le plus grand des deux ecarts
+open(os.path.join(R,'src','distb.bin'),'wb').write(bytes(dist(x,y)-max(x,y) for y in range(256) for x in range(256)))

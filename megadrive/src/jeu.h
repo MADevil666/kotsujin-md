@@ -12,6 +12,11 @@ typedef struct { S16 dx,dy,cw,ch; U16 l8,h; U8 type,per,nv,bidon; U16 num; S16 a
 typedef struct ENN { S16 x,y; U8 ang,vue,b7,b6; S16 vx,vy; U16 defil,img; const U8 *fiche; S16 vit,vie; U16 viemax; U8 touche,op; U16 tempo;
   const U8 *script; U16 f1,f2; struct ENN *parent; U16 tir; S16 tirs; U16 id,seg; union { struct ENN *e; U32 l; } suite; U8 b1,b2; } ENN;   /* b7:b6 = mot +6 */
 #define W6(p) (*(U16*)&(p)->b7)
+#ifdef SUB
+#define BASE16 0UL             /* deuxieme processeur (sub/) : toute sa memoire vive est sous 10000 */
+#else
+#define BASE16 0xFFFF0000UL    /* pointeurs gardes sur 16 bits */
+#endif
 #define NENN 128
 typedef struct { S16 x,y; U8 ang,vue,b7,b6; S16 vx,vy; U16 f; S16 img; } TIR;       /* tirs du joueur, 16 octets */
 #define NTIR 104

@@ -8,7 +8,9 @@ Unofficial Mega Drive / Genesis port of **Flame Zapper Kotsujin** (骨塵), a ve
 The whole game is here: five areas and their bosses, the final sequence, the story and the staff roll, area X (SCORE MODE), six ranks,
 the opening, the four demos, 15 tunes and 26 sound effects. Scores, settings and progress are saved.
 
-The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) and on [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). It has been tested on real hardware (WonderMega RG-M1 with a Mega EverDrive Pro) and in the BizHawk emulator. It is made for 60 Hz consoles; 50 Hz has not been tested.
+The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) and on [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). It has been tested on real hardware (WonderMega RG-M1 with a Mega EverDrive Pro) and in the BizHawk emulator. It is made for 60 Hz consoles; 50 Hz has only been tried in an emulator.
+
+**Mega-CD / Sega CD support (since v1.1.0)**: with a Mega-CD attached, the same ROM uses its second 68000 to run the game engine, which removes almost all slowdown: on average 99% of the original speed instead of 89% (measured in an emulator over 9,000 frames per level). "MEGA-CD" appears on the title screen when it is in use. Without one, the game runs as before. Hold C at power-on to ignore the Mega-CD.
 
 **[Illustrated guide](https://claude.ai/artifact/3ea4Yzkk6FggCwfZaRQv1h)**: the game, how to play, how the port works, its speed, and what had to be adapted
 (also [in French](https://claude.ai/artifact/P9fXva3aJubpzTDrfFXU3S)).
@@ -36,7 +38,8 @@ Graphics, levels and music are converted from the original files by Python scrip
 | `emulation/` | measurements in the PC-98 emulator |
 | `megadrive/gen/` | converters: backgrounds, sprites, game tables, one display routine per picture |
 | `megadrive/src/` | the game (SGDK): `main.c`, logic `jeu.c` and `logique_a.s`, sprite engine `affiche_a.s`, sound `son.c` |
-| `megadrive/test/` | automated tests in BizHawk |
+| `megadrive/sub/` | the program run by the Mega-CD's processor |
+| `megadrive/test/` | automated tests in BizHawk, and in Genesis Plus GX for the Mega-CD |
 | `oracle/` | the original run in Unicorn, and the comparison with the port |
 | `son/` | music and sound effects, modified XGM2 driver |
 | `outils/` | our patches for SGDK and NP2kai, PC-98 disk image tools |
@@ -64,7 +67,9 @@ Portage Mega Drive non officiel de **Flame Zapper Kotsujin** (骨塵), un shoot'
 Le jeu est complet : cinq areas et leurs boss, la séquence finale, l'histoire et le générique, l'area X (SCORE MODE), six niveaux de difficulté,
 l'ouverture, les quatre démos, 15 musiques et 26 bruitages. Scores, réglages et progression sont sauvegardés.
 
-La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) du dépôt et sur [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). Elle a été testée sur une vraie console (WonderMega RG-M1 avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Elle est prévue pour les consoles 60 Hz ; le 50 Hz n'a pas été essayé.
+La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) du dépôt et sur [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). Elle a été testée sur une vraie console (WonderMega RG-M1 avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Elle est prévue pour les consoles 60 Hz ; le 50 Hz n'a été essayé qu'en émulateur.
+
+**Avec un Mega-CD (depuis la v1.1.0)** : si un Mega-CD est branché, la même ROM confie le moteur du jeu à son deuxième 68000, ce qui supprime presque tous les ralentissements : 99 % de la vitesse d'origine en moyenne au lieu de 89 % (mesuré en émulateur sur 9 000 images par niveau). « MEGA-CD » s'affiche à l'écran titre quand il sert. Sans lui, le jeu tourne comme avant. Tenir C à l'allumage pour ne pas s'en servir.
 
 **[Guide illustré](https://claude.ai/artifact/P9fXva3aJubpzTDrfFXU3S)** : le jeu, comment jouer, le fonctionnement du portage, sa vitesse et ce qu'il a fallu adapter
 (aussi [en anglais](https://claude.ai/artifact/3ea4Yzkk6FggCwfZaRQv1h)).
@@ -92,7 +97,8 @@ Graphismes, niveaux et musiques sont convertis depuis les fichiers d'origine par
 | `emulation/` | mesures dans l'émulateur PC-98 |
 | `megadrive/gen/` | convertisseurs : décors, sprites, tables du jeu, une routine d'affichage par image |
 | `megadrive/src/` | le jeu (SGDK) : `main.c`, logique `jeu.c` et `logique_a.s`, moteur de sprites `affiche_a.s`, son `son.c` |
-| `megadrive/test/` | essais automatiques dans BizHawk |
+| `megadrive/sub/` | le programme exécuté par le processeur du Mega-CD |
+| `megadrive/test/` | essais automatiques dans BizHawk, et dans Genesis Plus GX pour le Mega-CD |
 | `oracle/` | l'original exécuté dans Unicorn, et la comparaison avec le portage |
 | `son/` | musiques et bruitages, pilote XGM2 modifié |
 | `outils/` | nos correctifs pour SGDK et NP2kai, outils pour les images disque PC-98 |
