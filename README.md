@@ -12,6 +12,20 @@ The ROM is available in the repository's [*Releases*](https://github.com/MADevil
 
 **Mega-CD / Sega CD support (since v1.1.0)**: with a Mega-CD attached, the same ROM uses its second 68000 to run the game engine, which removes almost all slowdown: on average 99% of the original speed instead of 89% (measured in an emulator over 9,000 frames per level). "MEGA-CD" appears on the title screen when it is in use. Without one, the game runs as before. Hold C at power-on to ignore the Mega-CD.
 
+**Mega EverDrive Pro without a Mega-CD:** the cartridge can provide the Mega-CD itself, through its FPGA core. Thanks to SlangWon for finding this!
+
+1. On the SD card, create a folder named `kotsujin`.
+2. Put the ROM in it, renamed to `kotsujin.bin`.
+3. In the same folder, create a text file named `kotsujin.cue` containing:
+   ```
+   FILE "kotsujin.bin" Binary
+   TRACK 01 AUDIO
+    INDEX 01 00:00:00
+   ```
+4. In the EverDrive menu, open the folder and launch `kotsujin.bin` directly. Do not start the folder as a Mega-CD game.
+
+"MEGA-CD" on the title screen means it is working.
+
 **[Illustrated guide](https://claude.ai/artifact/3ea4Yzkk6FggCwfZaRQv1h)**: the game, how to play, how the port works, its speed, and what had to be adapted
 (also [in French](https://claude.ai/artifact/P9fXva3aJubpzTDrfFXU3S)).
 
@@ -70,6 +84,20 @@ l'ouverture, les quatre démos, 15 musiques et 26 bruitages. Scores, réglages e
 La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) du dépôt et sur [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). Elle a été testée sur une vraie console (WonderMega RG-M1 avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Elle est prévue pour les consoles 60 Hz ; le 50 Hz n'a été essayé qu'en émulateur.
 
 **Avec un Mega-CD (depuis la v1.1.0)** : si un Mega-CD est branché, la même ROM confie le moteur du jeu à son deuxième 68000, ce qui supprime presque tous les ralentissements : 99 % de la vitesse d'origine en moyenne au lieu de 89 % (mesuré en émulateur sur 9 000 images par niveau). « MEGA-CD » s'affiche à l'écran titre quand il sert. Sans lui, le jeu tourne comme avant. Tenir C à l'allumage pour ne pas s'en servir.
+
+**Mega EverDrive Pro sans Mega-CD :** la cartouche peut fournir elle-même le Mega-CD, grâce à son cœur FPGA. Merci à SlangWon pour la trouvaille !
+
+1. Sur la carte SD, créer un dossier nommé `kotsujin`.
+2. Y mettre la ROM, renommée en `kotsujin.bin`.
+3. Dans le même dossier, créer un fichier texte nommé `kotsujin.cue` contenant :
+   ```
+   FILE "kotsujin.bin" Binary
+   TRACK 01 AUDIO
+    INDEX 01 00:00:00
+   ```
+4. Dans le menu de l'EverDrive, ouvrir le dossier et lancer directement `kotsujin.bin`. Ne pas lancer le dossier comme un jeu Mega-CD.
+
+Si « MEGA-CD » s'affiche à l'écran titre, ça marche.
 
 **[Guide illustré](https://claude.ai/artifact/P9fXva3aJubpzTDrfFXU3S)** : le jeu, comment jouer, le fonctionnement du portage, sa vitesse et ce qu'il a fallu adapter
 (aussi [en anglais](https://claude.ai/artifact/3ea4Yzkk6FggCwfZaRQv1h)).
