@@ -43,6 +43,7 @@
 !/megadrive/mk.sh
 !/megadrive/donnees.sh
 !/megadrive/ram_courte.py
+!/megadrive/variantes.py
 
 # --- convertisseurs (ordre.json : noms des images seulement)
 !/megadrive/gen/
@@ -55,6 +56,7 @@
 /megadrive/src/*
 !/megadrive/src/boot/
 !/megadrive/src/main.c
+!/megadrive/src/joy.c
 !/megadrive/src/jeu.c
 !/megadrive/src/jeu.h
 !/megadrive/src/affiche.c

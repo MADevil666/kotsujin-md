@@ -8,21 +8,18 @@ Unofficial Mega Drive / Genesis port of **Flame Zapper Kotsujin** (骨塵), a ve
 The whole game is here: five areas and their bosses, the final sequence, the story and the staff roll, area X (SCORE MODE), six ranks,
 the opening, the four demos, 15 tunes and 26 sound effects. Scores, settings and progress are saved.
 
-The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) and on [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). It has been tested on real hardware (WonderMega RG-M1 with a Mega EverDrive Pro) and in the BizHawk emulator. It is made for 60 Hz consoles; 50 Hz has only been tried in an emulator.
+The ROM is available in the repository's [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) and on [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). It has been tested on real hardware (WonderMega RG-M1 and Mega Drive, with a Mega EverDrive Pro) and in the BizHawk emulator. It is made for 60 Hz consoles; 50 Hz has only been tried in an emulator.
 
 **Mega-CD / Sega CD support (since v1.1.0)**: with a Mega-CD attached, the same ROM uses its second 68000 to run the game engine, which removes almost all slowdown: on average 99% of the original speed instead of 89% (measured in an emulator over 9,000 frames per level). "MEGA-CD" appears on the title screen when it is in use. Without one, the game runs as before. Hold C at power-on to ignore the Mega-CD.
 
-**Mega EverDrive Pro without a Mega-CD:** the cartridge can provide the Mega-CD itself, through its FPGA core. Thanks to SlangWon for finding this!
+**Mega-CD lights (since v1.1.1)**: both are lit during the game. ACCESS flashes when your ship is hit; READY flashes when a boss changes form, and when a boss or mini-boss is destroyed.
 
-1. On the SD card, create a folder named `kotsujin`.
-2. Put the ROM in it, renamed to `kotsujin.bin`.
-3. In the same folder, create a text file named `kotsujin.cue` containing:
-   ```
-   FILE "kotsujin.bin" Binary
-   TRACK 01 AUDIO
-    INDEX 01 00:00:00
-   ```
-4. In the EverDrive menu, open the folder and launch `kotsujin.bin` directly. Do not start the folder as a Mega-CD game.
+**Wireless controllers (since v1.1.1)**: a controller whose receiver is not ready at power-on, such as the 8BitDo M30, should now be detected as soon as it connects. Not tried with a real M30 on this game yet.
+
+**No Mega-CD, but a cartridge that can emulate one:** the *Releases* also contain two variants of the same game that ask the cartridge for its own Mega-CD. Only the ROM header differs. They need a Mega-CD BIOS on the SD card. With a real Mega-CD attached, use the normal ROM.
+
+- **Mega EverDrive Pro** (`..._everdrive_pro.bin`): firmware 4.12 or later, BIOS in `MEGA/bios`. Copy the ROM and launch it. Thanks to SlangWon for finding that the game runs on this cartridge's Mega-CD core.
+- **MegaSD, experimental** (`..._megasd_experimental.zip`): copy the whole folder from the zip to the SD card and launch `Kotsujin_MegaSD`. Thanks to GamingMackie for the method. Experimental: this ROM has not been tried on a real MegaSD yet, and high scores may not be kept after power-off. Feedback is welcome.
 
 "MEGA-CD" on the title screen means it is working.
 
@@ -36,7 +33,7 @@ To build it, you need the original game and to regenerate the data (see below).
 
 - Original game, graphics and music: **CO2-PRO**. All rights to the game belong to its authors.
 - Mega Drive port: MADevil, with the help of an AI assistant (Claude).
-- [SGDK](https://github.com/Stephane-D/SGDK) (Stephane Dallongeville). `megadrive/src/drv_xgm2.s` and `son/pilote/` are a modified version of its XGM2 sound driver, `megadrive/src/dma_petit.c` of its DMA module.
+- [SGDK](https://github.com/Stephane-D/SGDK) (Stephane Dallongeville). `megadrive/src/drv_xgm2.s` and `son/pilote/` are a modified version of its XGM2 sound driver, `megadrive/src/dma_petit.c` of its DMA module, `megadrive/src/joy.c` of its controller module.
 - [NP2kai](https://github.com/AZO234/NP2kai), the PC-98 emulator used to observe the original (our changes are in `outils/np2kai/modifs/`), [Unicorn](https://www.unicorn-engine.org/) and BizHawk.
 - SEGA and Mega Drive are trademarks of SEGA.
 
@@ -70,6 +67,7 @@ Detailed technical notes are in [`megadrive/README.md`](megadrive/README.md) (in
 1. Music logs, from `son/`: `python relever.py K` for K from 0 to 14 (after `python extraction/archive.py`).
 2. `bash megadrive/donnees.sh` converts everything.
 3. `bash megadrive/mk.sh` produces `megadrive/kotsujin.bin`.
+4. Optional: `python megadrive/variantes.py ROM.bin` makes the Mega EverDrive Pro and MegaSD variants next to it.
 
 ---
 
@@ -81,21 +79,18 @@ Portage Mega Drive non officiel de **Flame Zapper Kotsujin** (骨塵), un shoot'
 Le jeu est complet : cinq areas et leurs boss, la séquence finale, l'histoire et le générique, l'area X (SCORE MODE), six niveaux de difficulté,
 l'ouverture, les quatre démos, 15 musiques et 26 bruitages. Scores, réglages et progression sont sauvegardés.
 
-La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) du dépôt et sur [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). Elle a été testée sur une vraie console (WonderMega RG-M1 avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Elle est prévue pour les consoles 60 Hz ; le 50 Hz n'a été essayé qu'en émulateur.
+La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/releases/latest) du dépôt et sur [itch.io](https://madevil666.itch.io/flame-zapper-kotsujin). Elle a été testée sur une vraie console (WonderMega RG-M1 et Mega Drive, avec un Mega EverDrive Pro) et dans l'émulateur BizHawk. Elle est prévue pour les consoles 60 Hz ; le 50 Hz n'a été essayé qu'en émulateur.
 
 **Avec un Mega-CD (depuis la v1.1.0)** : si un Mega-CD est branché, la même ROM confie le moteur du jeu à son deuxième 68000, ce qui supprime presque tous les ralentissements : 99 % de la vitesse d'origine en moyenne au lieu de 89 % (mesuré en émulateur sur 9 000 images par niveau). « MEGA-CD » s'affiche à l'écran titre quand il sert. Sans lui, le jeu tourne comme avant. Tenir C à l'allumage pour ne pas s'en servir.
 
-**Mega EverDrive Pro sans Mega-CD :** la cartouche peut fournir elle-même le Mega-CD, grâce à son cœur FPGA. Merci à SlangWon pour la trouvaille !
+**Voyants du Mega-CD (depuis la v1.1.1)** : les deux sont allumés pendant le jeu. ACCESS clignote quand le vaisseau est touché ; READY clignote quand un boss change de forme, et quand un boss ou un mini-boss est détruit.
 
-1. Sur la carte SD, créer un dossier nommé `kotsujin`.
-2. Y mettre la ROM, renommée en `kotsujin.bin`.
-3. Dans le même dossier, créer un fichier texte nommé `kotsujin.cue` contenant :
-   ```
-   FILE "kotsujin.bin" Binary
-   TRACK 01 AUDIO
-    INDEX 01 00:00:00
-   ```
-4. Dans le menu de l'EverDrive, ouvrir le dossier et lancer directement `kotsujin.bin`. Ne pas lancer le dossier comme un jeu Mega-CD.
+**Manettes sans fil (depuis la v1.1.1)** : une manette dont le récepteur n'est pas prêt à l'allumage, comme la 8BitDo M30, devrait maintenant être détectée dès qu'elle se connecte. Pas encore essayé avec une vraie M30 sur ce jeu.
+
+**Sans Mega-CD, mais avec une cartouche qui sait en émuler un :** les *Releases* contiennent aussi deux variantes du même jeu, qui demandent à la cartouche son propre Mega-CD. Seul l'en-tête de la ROM change. Il faut un BIOS de Mega-CD sur la carte SD. Avec un vrai Mega-CD branché, prendre la ROM normale.
+
+- **Mega EverDrive Pro** (`..._everdrive_pro.bin`) : firmware 4.12 ou plus, BIOS dans `MEGA/bios`. Copier la ROM et la lancer. Merci à SlangWon, qui a découvert que le jeu tourne sur le cœur Mega-CD de cette cartouche.
+- **MegaSD, expérimental** (`..._megasd_experimental.zip`) : copier tout le dossier du zip sur la carte SD et lancer `Kotsujin_MegaSD`. Merci à GamingMackie pour la méthode. Expérimental : cette ROM n'a pas encore été essayée sur un vrai MegaSD, et les scores ne sont peut-être pas gardés après extinction. Les retours sont bienvenus.
 
 Si « MEGA-CD » s'affiche à l'écran titre, ça marche.
 
@@ -109,7 +104,7 @@ Pour compiler, il faut le jeu d'origine et régénérer les données (voir plus 
 
 - Jeu, graphismes et musiques d'origine : **CO2-PRO**. Tous les droits sur le jeu appartiennent à ses auteurs.
 - Portage Mega Drive : MADevil, avec l'aide d'un assistant IA (Claude).
-- [SGDK](https://github.com/Stephane-D/SGDK) (Stephane Dallongeville). `megadrive/src/drv_xgm2.s` et `son/pilote/` sont une version modifiée de son pilote sonore XGM2, `megadrive/src/dma_petit.c` de son module DMA.
+- [SGDK](https://github.com/Stephane-D/SGDK) (Stephane Dallongeville). `megadrive/src/drv_xgm2.s` et `son/pilote/` sont une version modifiée de son pilote sonore XGM2, `megadrive/src/dma_petit.c` de son module DMA, `megadrive/src/joy.c` de son module des manettes.
 - [NP2kai](https://github.com/AZO234/NP2kai), l'émulateur PC-98 qui a servi à observer l'original (nos modifications sont dans `outils/np2kai/modifs/`), [Unicorn](https://www.unicorn-engine.org/) et BizHawk.
 - SEGA et Mega Drive sont des marques de SEGA.
 
@@ -143,3 +138,4 @@ Les notes techniques détaillées sont dans [`megadrive/README.md`](megadrive/RE
 1. Relevés des musiques, depuis `son/` : `python relever.py K` pour K de 0 à 14 (après `python extraction/archive.py`).
 2. `bash megadrive/donnees.sh` convertit tout.
 3. `bash megadrive/mk.sh` produit `megadrive/kotsujin.bin`.
+4. En option : `python megadrive/variantes.py ROM.bin` fabrique à côté les variantes Mega EverDrive Pro et MegaSD.

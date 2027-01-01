@@ -375,8 +375,20 @@ static ENN *libre_apres(U16 g,const ENN *s){ S16 i=PLACE(s); return dans(occ+i,(
 static struct { U16 e,o; } cibles[NENN]; static U8 ncib,est_cib[NENN];   /* adresses basses : la RAM est presque pleine */
 #define HAUTE(t,a) ((t*)(BASE16|(a)))
 static void cible(ENN *s){ U16 i=PLACE(s); if(!est_cib[i]){ est_cib[i]=1; cibles[ncib].e=(U16)(U32)s; cibles[ncib++].o=(U16)(U32)(occ+i); } }
+#ifdef SUB
+/* voyant READY (sub.c) : fiches que prend un boss quand il change de forme, par niveau (56 au 7 : vaincu, 170A n'y vient que 4 secondes apres) ; 
+   DETRUITS (fiche x 28, fin 0) : mini-boss (250 points de vie ou plus, une seule apparition) et les deux bras du boss 7, quand ils sont detruits */
+U8 phase; static const U8 PHASES[8][2]={{0,0},{54,133},{37,127},{125,166},{122,166},{184,188},{0,0},{37,56}};
+#define PHASE_NEE(n) { if((n)&&((n)==PHASES[niveau][0]||(n)==PHASES[niveau][1])) phase=1; }
+#define F_(n) ((n)*0x1C)
+static const U16 DETRUITS[8][7]={{0},{F_(30)},{F_(67)},{F_(37)},{F_(40),F_(194)},{F_(63),F_(172),F_(133),F_(134),F_(168),F_(173)},{0},{F_(67),F_(39),F_(40)}};
+#define PHASE_MORT(f) { const U16 *p_=DETRUITS[niveau]; U16 o_=(f)-DAT; for(;*p_;p_++) if(*p_==o_) phase=1; }
+#else
+#define PHASE_NEE(n)
+#define PHASE_MORT(f)
+#endif
 /* 63D6 */
-static void fiche(ENN *s,U16 n){ const U8 *f=DAT+n*0x1C; U16 v,i;
+static void fiche(ENN *s,U16 n){ const U8 *f=DAT+n*0x1C; U16 v,i; PHASE_NEE(n)
   s->fiche=f; s->vit=LE(f,4); s->op=f[7]; s->touche=0; s->tempo=ARG(f,8); s->script=DAT+ARG(f,10); s->tirs=LE(f,0x14); s->id=0; s->defil=defilpx; s->f1=ARG(f,12); s->f2=ARG(f,14); if(s->f2&0x2000) cible(s);
   v=ARG(f,0); if(rang>=10) v+=v; if(s->f1&0x40&&jou.tarme==1) v=(U16)(v*RVIE[(U8)jou.arme])>>4;
   s->vie=v; s->viemax=v; s->vue=0; W6(s)=0x100;
@@ -565,7 +577,7 @@ static void explose(ENN *s,const U8 *f){ U8 t; if(s->f1&0x800) f170a|=1; t=f[6];
   if(t&0x80){ s->op=0xB2; s->tirs=0; if(t&0x40) s->op=0xB6; } else { s->vx=s->vy=0; s->op=0xB0; if(t&0x40) s->op=0xB6; }
   boum55(s,t); }
 /* 5C9D : un ennemi est detruit */
-static void tue(ENN *s){ const U8 *f=s->fiche; U16 a=ARG(f,0x18),v=ARG(f,0x1A),i; ENN *d; S16 x,y;
+static void tue(ENN *s){ const U8 *f=s->fiche; U16 a=ARG(f,0x18),v=ARG(f,0x1A),i; ENN *d; S16 x,y; PHASE_MORT(f)
   switch(a){
   case 1: tir_mort: t_n=v>>8; t_ang=((U8)v==0||(U8)v==0xFF)?0xFFFF:(U8)v; t_type=ARG(f,0x10); tir_seul(s); break;
   case 2: posabs(s,&x,&y); s->x=x; s->y=y; i=s->id; fiche(s,v); s->id=i; return;                                  /* 5D68 */

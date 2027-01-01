@@ -243,3 +243,9 @@ Une seule ROM : si un Mega-CD est la, son 68000 fait tout le moteur (logique et 
 - Ecarts d'ecran avec / sans : allegements differents (`lourde`), et `tour_g` (groupe qui saute son tour quand les 80 sprites sont pris). L'etat du jeu est le meme.
 - Corrige : `cdist` (table en octets) gardait le haut de d0 apres `exg` : mauvaise cible des missiles, area X image 3255.
 - Emulateur des essais `cd_*` : coeur libretro Genesis Plus GX, `test/gpgx/genesis_plus_gx_libretro.dll` (buildbot.libretro.com), pas dans le depot ; faux BIOS fait par `test/gpgx.py`.
+
+## v1.1.1 : manette sans fil, voyants, variantes (2027-01-01 ; ROM = test6, validee sur WonderMega)
+- **Manette** : `src/joy.c`, copie du SGDK. Un recepteur sans fil pas encore pret a l'allumage est accepte ensuite ; quatre directions a la fois = rien de branche (sinon C paraissait tenu et coupait le Mega-CD). Essai : `test/manette.sh` (MAME). Pas essaye avec une vraie M30.
+- **Voyants** (`sub/sub.c`, FF8000, octet seul : FF8001 a 0 remet le lecteur a zero) : 54 images, 9 clignotements 3 + 3 ; rallumes apres 80 ms sans image. ACCESS : vie ou bouclier perdu. READY : `phase` (`jeu.c`, sous `#ifdef SUB`, le moteur de la console n'en a rien) ou 170A bit 0. `PHASES` : fiches des formes suivantes des boss ; `DETRUITS` : mini-boss (250 points de vie ou plus, pas de retour regulier) et bras du boss 7.
+- Essais : `test/cd_voyants.py`, `test/cd_phases.py` (tous les boss et mini-boss, en parallele).
+- **Variantes** (`variantes.py`, en-tete et somme de controle seulement) : C en 190 pour le Mega EverDrive Pro (firmware 4.12) ; SEGA MEGASD en 100, .cue et piste muette pour le MegaSD. Essai : `test/cd_variantes.py`. Genesis Plus GX ignore A130F1 avec l'en-tete du MegaSD : scores pas relus ; vrai MegaSD a voir (publiee comme experimentale). Variante EverDrive Pro : bonne sur une vraie Mega Drive avec Mega EverDrive Pro (utilisateur, 2027-01-01).
