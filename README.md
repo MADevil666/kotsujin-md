@@ -18,8 +18,8 @@ The ROM is available in the repository's [*Releases*](https://github.com/MADevil
 
 **No Mega-CD, but a cartridge that can emulate one:** the *Releases* also contain two variants of the same game that ask the cartridge for its own Mega-CD. Only the ROM header differs. They need a Mega-CD BIOS on the SD card. With a real Mega-CD attached, use the normal ROM.
 
-- **Mega EverDrive Pro** (`..._everdrive_pro.bin`): firmware 4.12 or later, BIOS in `MEGA/bios`. Copy the ROM and launch it. Thanks to SlangWon for finding that the game runs on this cartridge's Mega-CD core.
-- **MegaSD, experimental** (`..._megasd_experimental.zip`): copy the whole folder from the zip to the SD card and launch `Kotsujin_MegaSD`. Thanks to GamingMackie for the method. Experimental: this ROM has not been tried on a real MegaSD yet, and high scores may not be kept after power-off. Feedback is welcome.
+- **Mega EverDrive Pro** (`..._everdrive_pro.bin`): firmware 4.12 or later, BIOS in `MEGA/bios`. Copy the ROM and launch it.
+- **MegaSD, experimental** (`..._megasd_experimental.zip`): copy the whole folder from the zip to the SD card and launch `Kotsujin_MegaSD`. Experimental: this ROM has not been tried on a real MegaSD yet, and high scores may not be kept after power-off. Feedback is welcome.
 
 "MEGA-CD" on the title screen means it is working.
 
@@ -89,8 +89,8 @@ La ROM est dans les [*Releases*](https://github.com/MADevil666/kotsujin-md/relea
 
 **Sans Mega-CD, mais avec une cartouche qui sait en émuler un :** les *Releases* contiennent aussi deux variantes du même jeu, qui demandent à la cartouche son propre Mega-CD. Seul l'en-tête de la ROM change. Il faut un BIOS de Mega-CD sur la carte SD. Avec un vrai Mega-CD branché, prendre la ROM normale.
 
-- **Mega EverDrive Pro** (`..._everdrive_pro.bin`) : firmware 4.12 ou plus, BIOS dans `MEGA/bios`. Copier la ROM et la lancer. Merci à SlangWon, qui a découvert que le jeu tourne sur le cœur Mega-CD de cette cartouche.
-- **MegaSD, expérimental** (`..._megasd_experimental.zip`) : copier tout le dossier du zip sur la carte SD et lancer `Kotsujin_MegaSD`. Merci à GamingMackie pour la méthode. Expérimental : cette ROM n'a pas encore été essayée sur un vrai MegaSD, et les scores ne sont peut-être pas gardés après extinction. Les retours sont bienvenus.
+- **Mega EverDrive Pro** (`..._everdrive_pro.bin`) : firmware 4.12 ou plus, BIOS dans `MEGA/bios`. Copier la ROM et la lancer.
+- **MegaSD, expérimental** (`..._megasd_experimental.zip`) : copier tout le dossier du zip sur la carte SD et lancer `Kotsujin_MegaSD`. Expérimental : cette ROM n'a pas encore été essayée sur un vrai MegaSD, et les scores ne sont peut-être pas gardés après extinction. Les retours sont bienvenus.
 
 Si « MEGA-CD » s'affiche à l'écran titre, ça marche.
 
